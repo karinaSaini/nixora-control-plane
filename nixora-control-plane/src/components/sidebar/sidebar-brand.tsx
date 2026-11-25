@@ -14,13 +14,13 @@ export function SidebarBrand({ collapsed }: SidebarBrandProps) {
         collapsed ? "justify-center px-2" : "gap-2.5 px-5"
       }`}
     >
-      <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#7D57EF] text-sm font-bold text-white">
+      <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#7D57EF] text-sm font-bold text-[#FFFFFF]">
         N
       </div>
 
       {!collapsed && (
-        <span className="whitespace-nowrap text-[17px] font-normal tracking-tight text-white">
-          nixora
+        <span className="whitespace-nowrap font-semibold text-[22px] leading-none tracking-[-0.015em] text-[#EDEDED]">
+          Nixora
         </span>
       )}
     </Link>

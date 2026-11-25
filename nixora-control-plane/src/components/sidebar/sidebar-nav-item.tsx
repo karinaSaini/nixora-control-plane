@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -35,22 +34,19 @@ export function SidebarNavItem({
       title={collapsed ? title : undefined}
       className={`
         flex min-h-10 items-center rounded-md
-        text-sm font-normal transition-colors duration-200
-        ${
-          collapsed
-            ? "justify-center px-0"
-            : "gap-3 px-3"
-        }
+        text-sm font-semibold leading-none tracking-normal
+        transition-colors duration-200
+        ${collapsed ? "justify-center px-0" : "gap-3 px-3"}
         ${
           isActive
-            ? "bg-[#261B3D] text-[#B69AFF]"
-            : "text-[#A1A1AA] hover:bg-[#261B3D] hover:text-[#B69AFF]"
+            ? "bg-[#1A1A1A] text-[#B4A0FF]"
+            : "text-[#A1A1AA] hover:bg-[#1A1A1A] hover:text-[#B4A0FF]"
         }
       `}
     >
       <Icon size={18} strokeWidth={1.8} className="shrink-0" />
 
-      {!collapsed && <span>{title}</span>}
+      {!collapsed && <span className="whitespace-nowrap">{title}</span>}
     </Link>
   );
 }
