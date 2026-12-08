@@ -1,18 +1,35 @@
+import Image from "next/image";
 import { SignInForm } from "@/components/auth/sign-in-form";
 
 export default function SignInPage() {
   return (
-    <section className="flex min-h-full items-center justify-center bg-[#0A0A0D] px-5 py-10 sm:px-8 lg:px-10 xl:px-12">
-      {" "}
-      <div className="mx-auto w-full max-w-140">
+    <section className="relative flex min-h-full items-start justify-center overflow-hidden bg-[#F7F6FA] px-5 py-24 text-foreground sm:px-8 lg:px-10 xl:px-12 dark:bg-[#08070C]">
+      {/* Subtle background depth */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,rgba(125,87,239,0.035),transparent_65%)] dark:bg-[radial-gradient(ellipse_at_50%_35%,rgba(125,87,239,0.045),transparent_65%)]"
+      />
+
+      <div className="relative z-10 mx-auto w-full max-w-140">
         {/* Mobile Brand */}
-        <div className="mb-10 flex items-center gap-2.5 lg:hidden">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-[#8B5CF6] text-sm font-bold text-white">
-            N
-          </div>
-          <span className="text-[15px] font-semibold tracking-tight text-[#F4F4F5]">
-            nixora
-          </span>
+        <div className="mb-10 flex items-center lg:hidden">
+          <Image
+            src="/nixora-logo-light.svg"
+            alt="Nixora"
+            width={140}
+            height={56}
+            priority
+            className="h-7 w-auto object-contain dark:hidden"
+          />
+
+          <Image
+            src="/nixora-logo.svg"
+            alt="Nixora"
+            width={140}
+            height={56}
+            priority
+            className="hidden h-7 w-auto object-contain dark:block"
+          />
         </div>
 
         <SignInForm />

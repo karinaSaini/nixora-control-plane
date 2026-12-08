@@ -1,8 +1,11 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff, AlertCircle, ArrowRight, Info } from "lucide-react";
+
+import { apiRequest, ApiError } from "@/lib/api";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -10,30 +13,106 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
+interface LoginResponse {
+  data: {
+    access_token: string;
+    refresh_token: string;
+    token_type: string;
+    expires_in: number;
+    user: {
+      id: string;
+      email: string;
+    };
+  };
+}
+
 export function SignInForm() {
+  const router = useRouter();
+
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    setError("");
+    if (isSubmitting) return;
 
-    // Backend authentication will be connected here.
-    setError("Sign-in authentication is not connected yet.");
+    setError("");
+    setIsSubmitting(true);
+
+    const formData = new FormData(event.currentTarget);
+
+    const email = String(formData.get("email") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
+
+    try {
+      const response = await apiRequest<LoginResponse>("/v1/auth/login", {
+        method: "POST",
+        body: JSON.stringify({
+          email,
+          password,
+          client_type: "web",
+        }),
+      });
+
+      if (
+        !response?.data?.access_token ||
+        !response.data.refresh_token ||
+        !response.data.user?.id
+      ) {
+        throw new Error("Unexpected login response. Please try again.");
+      }
+
+      // Temporary browser-session storage for local integration.
+      sessionStorage.setItem("access_token", response.data.access_token);
+      sessionStorage.setItem("refresh_token", response.data.refresh_token);
+      sessionStorage.setItem("user_id", response.data.user.id);
+
+      const expiresAt = Date.now() + response.data.expires_in * 1000;
+      sessionStorage.setItem("session_expires_at", String(expiresAt));
+
+      window.dispatchEvent(new Event("session-updated"));
+
+      router.push("/");
+    } catch (err) {
+      console.error("Login API error:", err);
+
+      if (err instanceof ApiError) {
+        if (err.status === 403 && err.code === "EMAIL_VERIFICATION_REQUIRED") {
+          router.push(
+            `/verify-email?state=required&email=${encodeURIComponent(email)}`,
+          );
+          return;
+        }
+      }
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
+  const inputClass =
+    "h-11 rounded-md border border-input bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground shadow-none transition-colors duration-150 hover:border-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/20";
+
   return (
-    <Card className="w-full  ">
+    <Card className="w-full overflow-hidden border border-border bg-card shadow-none">
       <CardContent className="p-6 sm:p-8">
         {/* Heading */}
-        <h2 className="text-[30px] font-semibold leading-[1.2] tracking-[-0.03em] text-[#EDEDED] sm:text-[36px]">
-          Welcome back
-        </h2>
+        <div>
+          <h2 className="text-[30px] font-semibold leading-[1.2] tracking-[-0.03em] text-card-foreground sm:text-[36px]">
+            Welcome back
+          </h2>
 
-        <p className="mt-2 text-sm leading-6 text-[#A1A1A1]">
-          Sign in to your Nixora workspace.
-        </p>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            Sign in to your Nixora workspace.
+          </p>
+        </div>
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="mt-8 space-y-5">
@@ -41,7 +120,7 @@ export function SignInForm() {
           <div className="space-y-2">
             <Label
               htmlFor="email"
-              className="text-xs font-medium text-[#EDEDED]"
+              className="text-xs font-medium text-foreground"
             >
               Email address
             </Label>
@@ -51,9 +130,10 @@ export function SignInForm() {
               name="email"
               type="email"
               placeholder="you@example.com"
-              autoComplete="email"
+              autoComplete="username"
+              maxLength={320}
               required
-              className="h-11 rounded-md border-[#29292F] bg-[#101012] px-3.5 text-sm text-[#F4F4F5] placeholder:text-[#A1A1A1] focus-visible:border-[#A78BFA] focus-visible:ring-[#A78BFA]/20"
+              className={inputClass}
             />
           </div>
 
@@ -62,14 +142,14 @@ export function SignInForm() {
             <div className="flex items-center justify-between gap-3">
               <Label
                 htmlFor="password"
-                className="text-xs font-medium text-[#EDEDED]"
+                className="text-xs font-medium text-foreground"
               >
                 Password
               </Label>
 
               <Link
                 href="/forgot-password"
-                className="text-xs text-[#B4A0FF] transition-colors hover:text-white"
+                className="text-xs font-medium text-[#7D57EF] transition-colors hover:text-[#9B7AF5] dark:text-[#B4A0FF] dark:hover:text-white"
               >
                 Forgot password?
               </Link>
@@ -82,15 +162,16 @@ export function SignInForm() {
                 type={showPassword ? "text" : "password"}
                 placeholder="Enter your password"
                 autoComplete="current-password"
+                maxLength={128}
                 required
-                className="h-11 rounded-md border-[#333333] bg-[#101012] px-3.5 pr-11 text-sm text-[#F4F4F5] placeholder:text-[#A1A1A1] focus-visible:border-[#A78BFA] focus-visible:ring-[#A78BFA]/20"
+                className={`${inputClass} pr-11`}
               />
 
               <button
                 type="button"
                 onClick={() => setShowPassword((current) => !current)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute inset-y-0 right-3 flex items-center text-[#92929B] transition-colors hover:text-white"
+                className="absolute inset-y-0 right-3 flex items-center text-muted-foreground transition-colors hover:text-foreground"
               >
                 {showPassword ? (
                   <EyeOff className="size-4" />
@@ -103,10 +184,7 @@ export function SignInForm() {
 
           {/* Error */}
           {error && (
-            <Alert
-              variant="destructive"
-              className="border-[#7F1D1D]/40 bg-[#2A1111] text-[#F87171]"
-            >
+            <Alert className="border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400">
               <AlertCircle className="size-4" />
               <AlertDescription className="text-xs leading-5">
                 {error}
@@ -117,31 +195,34 @@ export function SignInForm() {
           {/* Submit */}
           <Button
             type="submit"
-            className="btn-primary cursor-pointer h-11 w-full  text-sm  text-black "
+            disabled={isSubmitting}
+            className="btn-primary h-11 w-full cursor-pointer text-sm disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Sign in
+            {isSubmitting ? "Signing in..." : "Sign in"}
           </Button>
         </form>
 
         {/* Verify Email */}
         <div className="mt-5 flex items-center justify-between gap-3 text-xs">
-          <span className="text-[#A1A1A1]">Need to verify your email?</span>
+          <span className="text-muted-foreground">
+            Need to verify your email?
+          </span>
 
           <Link
             href="/verify-email"
-            className="shrink-0 font-medium text-[#B4A0FF] transition-colors hover:text-white"
+            className="shrink-0 font-medium text-[#7D57EF] transition-colors hover:text-[#9B7AF5] dark:text-[#B4A0FF] dark:hover:text-white"
           >
             Verify email
           </Link>
         </div>
 
         {/* Create Account */}
-        <div className="mt-6 border-t border-[#29292F] pt-5">
-          <p className="text-xs text-[#A1A1A1]">
+        <div className="mt-6 border-t border-border pt-5">
+          <p className="text-xs text-muted-foreground">
             New to Nixora?{" "}
             <Link
               href="/create-account"
-              className="inline-flex items-center gap-1 font-medium text-[#E4E4E7] transition-colors hover:text-white"
+              className="inline-flex items-center gap-1 font-medium text-foreground transition-colors hover:opacity-75"
             >
               Create an account
               <ArrowRight className="size-3.5" strokeWidth={1.8} />
@@ -150,23 +231,23 @@ export function SignInForm() {
         </div>
 
         {/* CLI Information */}
-        <div className="mt-7 rounded-lg border border-white/[0.07] bg-[#191919] p-4">
-          <p className="flex items-center gap-2 text-xs font-medium text-[#E4E4E7]">
+        <div className="mt-7 rounded-lg border border-border bg-background p-4">
+          <p className="flex items-center gap-2 text-xs font-medium text-foreground">
             <Info
-              className="size-4 shrink-0 text-[#D4D4D4]"
+              className="size-4 shrink-0 text-muted-foreground"
               strokeWidth={1.8}
             />
             Signing in from the CLI?
           </p>
 
-          <p className="mt-2 pl-6 text-xs leading-5 text-[#D4D4D4]">
+          <p className="mt-2 pl-6 text-xs leading-5 text-muted-foreground">
             Device authorization is a separate flow. Open the link provided by
             your CLI to authorize a device.
           </p>
         </div>
 
         {/* Footer */}
-        <p className="mt-6 text-center text-[11px] text-[#85858F]">
+        <p className="mt-6 text-center text-[11px] text-muted-foreground">
           © 2026 Nixora · Privacy · Terms
         </p>
       </CardContent>

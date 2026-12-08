@@ -50,72 +50,89 @@ export function DeviceAuthorization({
     setIsCopied(false);
   }
 
+  const headingClass =
+    "text-[30px] font-semibold leading-[1.2] tracking-[-0.03em] text-foreground sm:text-[32px]";
+
+  const descriptionClass =
+    "mx-auto mt-2 max-w-97.5 text-sm leading-6 text-muted-foreground";
+
+  const detailBoxClass =
+    "rounded-lg border border-border bg-background p-4 sm:p-5";
+
+  const outlineButtonClass =
+    "h-11 border-border bg-transparent text-foreground hover:bg-accent hover:text-foreground sm:h-12";
+
+  const stateIconClass =
+    "mx-auto mb-6 flex size-11 items-center justify-center rounded-xl border border-[#7D57EF]/10 bg-[#7D57EF]/[0.045] text-[#7D57EF] dark:border-[#B4A0FF]/15 dark:bg-[#B4A0FF]/[0.06] dark:text-[#B4A0FF] sm:mb-7 sm:size-12";
+
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-[#0A0A0D] px-4 py-8 text-[#F4F4F5] sm:px-6 sm:py-10 lg:px-8">
-      <div className="mx-auto w-full max-w-140">
-        <Card className="w-full overflow-hidden  shadow-none">
-          <CardContent className="p-5 sm:p-7 md:p-8 lg:p-9">
+    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#F7F6FA] px-5 py-20 text-foreground sm:px-8 lg:px-10 dark:bg-[#08070C]">
+      {/* Subtle background depth */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,rgba(125,87,239,0.035),transparent_65%)] dark:bg-[radial-gradient(ellipse_at_50%_40%,rgba(125,87,239,0.045),transparent_65%)]"
+      />
+
+      <div className="relative z-10 mx-auto w-full max-w-140">
+        <Card className="w-full overflow-hidden rounded-xl border border-border bg-card py-0 shadow-none">
+          <CardContent className="p-6 sm:p-8">
             {/* Pending State */}
             {status === "pending" && (
               <>
                 <div className="text-center">
-                  <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.035em] text-[#EDEDED] min-[400px]:text-[27px] sm:text-[30px] md:text-[32px]">
-                    Authorize your CLI device
-                  </h1>
+                  <h1 className={headingClass}>Authorize your CLI device</h1>
 
-                  <p className="mx-auto mt-2 max-w-97.5 text-[13px] leading-[1.7] text-[#A1A1A1] sm:mt-3 sm:text-sm sm:leading-6">
+                  <p className={descriptionClass}>
                     Confirm that this device matches the one requesting access
                     from your CLI.
                   </p>
                 </div>
 
                 {/* Device Details */}
-                <div className="mt-6 rounded-lg border border-[#29292F] bg-[#101012] p-4 sm:mt-8 sm:p-5">
-                  <p className="text-xs text-[#85858F] sm:text-[13px]">
-                    Device
-                  </p>
+                <div className={`${detailBoxClass} mt-8`}>
+                  <p className="text-xs text-muted-foreground">Device</p>
 
-                  <p className="mt-1.5 wrap-break-word text-sm font-medium text-[#E4E4E7] sm:text-[15px]">
+                  <p className="mt-1.5 wrap-break-word text-sm font-medium text-foreground sm:text-[15px]">
                     Alex’s development laptop
                   </p>
 
                   <div className="mt-4 flex items-center gap-2">
                     <Clock3
-                      className="size-3.5 text-[#F5A524]"
+                      className="size-3.5 text-[#7D57EF] dark:text-[#B4A0FF]"
                       strokeWidth={1.8}
                     />
-                    <span className="text-xs font-medium text-[#F5A524]">
+                    <span className="text-xs font-medium text-[#7D57EF] dark:text-[#B4A0FF]">
                       Pending authorization
                     </span>
                   </div>
                 </div>
 
                 {/* Device Code */}
-                <div className="mt-5 sm:mt-6">
-                  <p className="text-xs font-medium text-[#D4D4D8] sm:text-sm">
+                <div className="mt-6">
+                  <p className="text-xs font-medium text-foreground sm:text-sm">
                     Device code
                   </p>
 
-                  <div className="mt-2 flex min-h-11 items-center justify-center rounded-md border border-[#29292F] bg-[#101012] px-3 py-2 text-sm font-semibold tracking-[0.12em] text-[#E4E4E7] sm:min-h-12 sm:text-base">
+                  <div className="mt-2 flex min-h-11 items-center justify-center rounded-md border border-border bg-background px-3 py-2 text-sm font-semibold tracking-[0.12em] text-foreground sm:min-h-12 sm:text-base">
                     NXRA · Q7KT
                   </div>
 
-                  <p className="mt-2 text-[11px] leading-5 text-[#85858F] sm:text-xs">
+                  <p className="mt-2 text-[11px] leading-5 text-muted-foreground sm:text-xs">
                     Make sure this code matches the one displayed in your CLI.
                   </p>
                 </div>
 
                 {/* Secret Information */}
-                <div className="mt-5 rounded-lg border border-[#29292F] bg-[#1A1A1A] p-3.5 sm:mt-6 sm:p-4">
+                <div className="mt-6 rounded-lg border border-border bg-accent/40 p-4">
                   <div className="flex items-start gap-2.5">
-                    <Info className="mt-0.5 size-4 shrink-0 text-[#B4A0FF]" />
+                    <Info className="mt-0.5 size-4 shrink-0 text-[#7D57EF] dark:text-[#B4A0FF]" />
 
                     <div className="min-w-0">
-                      <p className="text-xs font-medium text-[#B4A0FF] sm:text-sm">
+                      <p className="text-xs font-medium text-foreground sm:text-sm">
                         One-time registration secret
                       </p>
 
-                      <p className="mt-1.5 text-[12px] leading-[1.7] text-[#B4A0FF] sm:text-xs sm:leading-5 lg:text-1xl">
+                      <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
                         Protected until explicitly revealed. The real value
                         appears once and cannot be recovered. Do not share it or
                         include it in screenshots.
@@ -125,10 +142,10 @@ export function DeviceAuthorization({
                 </div>
 
                 {/* Registration Secret */}
-                <div className="mt-5 sm:mt-6">
+                <div className="mt-6">
                   <label
                     htmlFor="registration-secret"
-                    className="text-xs font-medium text-[#D4D4D8] sm:text-sm"
+                    className="text-xs font-medium text-foreground sm:text-sm"
                   >
                     Registration secret
                   </label>
@@ -136,7 +153,7 @@ export function DeviceAuthorization({
                   <div className="mt-2 flex min-w-0 flex-col gap-2 sm:flex-row">
                     <div
                       id="registration-secret"
-                      className="flex min-h-11 min-w-0 flex-1 items-center overflow-hidden rounded-md border border-[#29292F] bg-[#101012] px-3 text-xs text-[#E4E4E7] sm:text-[13px]"
+                      className="flex min-h-11 min-w-0 flex-1 items-center overflow-hidden rounded-md border border-input bg-background px-3 text-xs text-foreground sm:text-[13px]"
                     >
                       <span className="truncate">
                         {isRevealed
@@ -150,7 +167,7 @@ export function DeviceAuthorization({
                       variant="outline"
                       onClick={handleReveal}
                       disabled={isRevealed}
-                      className="h-10 w-full shrink-0 border-[#29292F] bg-transparent px-4 text-xs font-medium text-[#E4E4E7] hover:bg-white/5 hover:text-white disabled:opacity-50 sm:h-11 sm:w-auto cursor-pointer"
+                      className={`${outlineButtonClass} w-full shrink-0 px-4 text-xs font-medium sm:w-auto cursor-pointer`}
                     >
                       {isRevealed ? "Revealed" : "Reveal once"}
                     </Button>
@@ -163,14 +180,13 @@ export function DeviceAuthorization({
                   variant="outline"
                   onClick={handleCopy}
                   disabled={!isRevealed || isCopied}
-                  className="mt-3 h-10 w-full gap-2 border-[#29292F] bg-[#101012] px-3 text-xs font-medium text-[#D4D4D8] hover:bg-white/5 hover:text-white disabled:opacity-50 sm:w-auto sm:px-4 cursor-pointer"
+                  className={`${outlineButtonClass} mt-3 h-10 w-full gap-2 px-4 text-xs font-medium sm:w-auto cursor-pointer`}
                 >
                   <Copy className="size-3.5" />
                   {isCopied ? "Copied" : "Copy once"}
                 </Button>
 
-                {/* Demo Note */}
-                <p className="mt-4 text-[12px] leading-5 text-[#85858F] sm:text-[11px]">
+                <p className="mt-4 text-[11px] leading-5 text-muted-foreground">
                   Illustration only — no actual secret is stored in this design.
                   Poll at a restrained server-directed interval.
                 </p>
@@ -179,7 +195,7 @@ export function DeviceAuthorization({
                 <Button
                   type="button"
                   onClick={handleAuthorize}
-                  className="btn-primary mt-5 h-11 w-full cursor-pointer rounded-md px-4 text-sm font-semibold text-black sm:mt-6 sm:h-12"
+                  className="btn-primary mt-6 h-11 w-full cursor-pointer rounded-md px-4 text-sm font-semibold sm:h-12"
                 >
                   Authorize device
                 </Button>
@@ -189,34 +205,32 @@ export function DeviceAuthorization({
             {/* Approved State */}
             {status === "approved" && (
               <>
-                <div className="mx-auto mb-5 flex size-11 items-center justify-center rounded-xl bg-[#000000] text-[#45D483] sm:mb-6 sm:size-12">
+                <div className={stateIconClass}>
                   <CheckCircle2
-                    className="size-6 sm:size-7"
-                    strokeWidth={1.7}
+                    className="size-5 sm:size-6"
+                    strokeWidth={1.8}
                   />
                 </div>
 
                 <div className="text-center">
-                  <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.035em] text-[#EDEDED] min-[400px]:text-[27px] sm:text-[30px] md:text-[32px]">
-                    Device authorized
-                  </h1>
+                  <h1 className={headingClass}>Device authorized</h1>
 
-                  <p className="mx-auto mt-2 max-w-97.5 text-[13px] leading-[1.7] text-[#A1A1A1] sm:mt-3 sm:text-sm sm:leading-6">
+                  <p className={descriptionClass}>
                     You can return to the CLI to continue. This authorization is
                     associated with Alex Lee.
                   </p>
                 </div>
 
-                <div className="mt-6 rounded-lg border border-[#29292F] bg-[#1A1A1A] p-4 sm:mt-8 sm:p-5">
+                <div className={`${detailBoxClass} mt-8`}>
                   <div className="flex items-start gap-2.5">
-                    <Info className="mt-0.5 size-4 shrink-0 text-[#D4D4D4]" />
+                    <Info className="mt-0.5 size-4 shrink-0 text-[#7D57EF] dark:text-[#B4A0FF]" />
 
                     <div>
-                      <p className="text-xs font-medium text-[#D4D4D8] sm:text-sm">
+                      <p className="text-xs font-medium text-foreground sm:text-sm">
                         One-time secret is no longer available
                       </p>
 
-                      <p className="mt-1.5 text-[11px] leading-[1.7] text-[#D4D4D4] sm:text-xs sm:leading-5">
+                      <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
                         Registration credentials are not retained in the
                         console.
                       </p>
@@ -226,7 +240,7 @@ export function DeviceAuthorization({
 
                 <Link
                   href="/workloads"
-                  className="btn-primary mt-6 flex h-11 w-full items-center justify-center rounded-md text-sm font-semibold text-black sm:mt-7 sm:h-12"
+                  className="btn-primary mt-7 flex h-11 w-full items-center justify-center rounded-md text-sm font-semibold sm:h-12"
                 >
                   Go to workloads
                 </Link>
@@ -236,16 +250,14 @@ export function DeviceAuthorization({
             {/* Expired State */}
             {status === "expired" && (
               <>
-                <div className="mx-auto mb-5 flex size-11 items-center justify-center rounded-xl bg-[#000000] text-[#F5A524] sm:mb-6 sm:size-12">
-                  <Clock3 className="size-6 sm:size-7" strokeWidth={1.7} />
+                <div className={stateIconClass}>
+                  <Clock3 className="size-5 sm:size-6" strokeWidth={1.8} />
                 </div>
 
                 <div className="text-center">
-                  <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.035em] text-[#EDEDED] min-[400px]:text-[27px] sm:text-[30px] md:text-[32px]">
-                    Device authorization expired
-                  </h1>
+                  <h1 className={headingClass}>Device authorization expired</h1>
 
-                  <p className="mx-auto mt-2 max-w-97.5 text-[13px] leading-[1.7] text-[#A1A1A1] sm:mt-3 sm:text-sm sm:leading-6">
+                  <p className={descriptionClass}>
                     The code is no longer valid. Restart authorization in your
                     CLI to get a new code.
                   </p>
@@ -255,7 +267,7 @@ export function DeviceAuthorization({
                   type="button"
                   variant="outline"
                   onClick={handleRestart}
-                  className="mt-7 h-11 w-full rounded-md border-[#29292F] bg-transparent px-4 text-sm font-medium text-[#E4E4E7] hover:bg-white/5 hover:text-white sm:mt-9 sm:h-12"
+                  className={`${outlineButtonClass} mt-8 w-full rounded-md px-4 text-sm font-medium`}
                 >
                   Restart instructions
                 </Button>
@@ -263,8 +275,8 @@ export function DeviceAuthorization({
             )}
 
             {/* Footer */}
-            <div className="mt-7 border-t border-[#29292F] pt-4 sm:mt-8 sm:pt-5">
-              <p className="text-center text-[10px] leading-5 text-[#85858F] sm:text-[11px]">
+            <div className="mt-8 border-t border-border pt-5">
+              <p className="text-center text-[11px] text-muted-foreground">
                 © 2026 Nixora · Privacy · Terms
               </p>
             </div>

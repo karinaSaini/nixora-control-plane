@@ -28,11 +28,11 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <Card className="w-full">
+    <Card className="w-full rounded-xl border border-border bg-card py-0 shadow-none">
       <CardContent className="p-6 sm:p-8">
         <Link
           href="/sign-in"
-          className="mb-9 inline-flex w-fit items-center gap-2 text-xs font-medium text-[#92929B] transition-colors hover:text-white"
+          className="mb-9 inline-flex w-fit items-center gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="size-3.5" />
           Back to sign in
@@ -40,17 +40,16 @@ export function ForgotPasswordForm() {
 
         {!submitted ? (
           <>
-            <div className="mx-auto mb-7 flex size-11 items-center justify-center rounded-xl bg-[#000000] text-[#B4A0FF]">
-              {" "}
-              <Mail className="size-5" strokeWidth={1.8} />
+            <div className="mx-auto mb-7 flex size-11 items-center justify-center rounded-xl border border-[#7D57EF]/15 bg-[#7D57EF]/6 text-[#7D57EF] transition-colors duration-200 dark:border-[#B4A0FF]/15 dark:bg-[#B4A0FF]/6 dark:text-[#B4A0FF]">
+              <Mail className="size-4.5" strokeWidth={1.8} />
             </div>
 
             <div>
-              <h1 className="text-[30px] font-semibold leading-[1.2] tracking-[-0.03em] text-[#EDEDED] sm:text-[36px]">
+              <h1 className="text-[30px] font-semibold leading-[1.2] tracking-[-0.03em] text-foreground sm:text-[36px]">
                 Forgot your password?
               </h1>
 
-              <p className="mt-2 text-sm leading-6 text-[#A1A1A1]">
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
                 Enter the email address associated with your account. We’ll send
                 you a link to reset your password.
               </p>
@@ -60,7 +59,7 @@ export function ForgotPasswordForm() {
               <div className="space-y-2">
                 <Label
                   htmlFor="email"
-                  className="text-xs font-medium text-[#EDEDED]"
+                  className="text-xs font-medium text-foreground"
                 >
                   Email address
                 </Label>
@@ -74,15 +73,19 @@ export function ForgotPasswordForm() {
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   required
-                  className="h-11 rounded-md border-[#29292F] bg-[#101012] px-3.5 text-sm text-[#F4F4F5] placeholder:text-[#66666F] focus-visible:border-[#A78BFA] focus-visible:ring-[#A78BFA]/20"
+                  className="h-11 rounded-md border-input bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground shadow-none transition-colors duration-150 hover:border-ring focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20"
                 />
               </div>
 
-              {error && <p className="text-xs text-red-400">{error}</p>}
+              {error && (
+                <p className="text-xs text-red-500 dark:text-red-400">
+                  {error}
+                </p>
+              )}
 
               <Button
                 type="submit"
-                className="btn-primary h-11 w-full cursor-pointer text-sm text-black"
+                className="btn-primary h-11 w-full cursor-pointer"
               >
                 Send reset link
               </Button>
@@ -90,21 +93,21 @@ export function ForgotPasswordForm() {
           </>
         ) : (
           <div>
-            <div className="mb-7 flex size-11 items-center justify-center rounded-xl bg-[#141218] text-[#B4A0FF]">
+            <div className="mb-7 flex size-11 items-center justify-center rounded-xl bg-background text-[#7D57EF] dark:text-[#B4A0FF]">
               <CheckCircle2 className="size-5" strokeWidth={1.8} />
             </div>
 
-            <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#B4A0FF]">
+            <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7D57EF] dark:text-[#B4A0FF]">
               Check your email
             </p>
 
-            <h1 className="text-[30px] font-semibold leading-[1.2] tracking-[-0.03em] text-[#EDEDED] sm:text-[36px]">
+            <h1 className="text-[30px] font-semibold leading-[1.2] tracking-[-0.03em] text-foreground sm:text-[36px]">
               Check your inbox
             </h1>
 
-            <p className="mt-3 text-sm leading-6 text-[#A1A1A1]">
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
               If an account exists for{" "}
-              <span className="font-medium text-[#E4E4E7]">{email}</span>,
+              <span className="font-medium text-foreground">{email}</span>,
               you’ll receive a password reset link shortly.
             </p>
 
@@ -112,15 +115,15 @@ export function ForgotPasswordForm() {
               type="button"
               variant="outline"
               onClick={() => setSubmitted(false)}
-              className="mt-8 h-10 border-[#29292F] bg-transparent text-sm text-[#E4E4E7] hover:bg-[#191919] hover:text-white"
+              className="mt-8 h-10 border-border bg-transparent text-sm text-foreground hover:bg-accent hover:text-foreground"
             >
               Try another email
             </Button>
           </div>
         )}
 
-        <div className="mt-7 border-t border-[#29292F] pt-5">
-          <p className="text-center text-[11px] text-[#85858F]">
+        <div className="mt-7 border-t border-border pt-5">
+          <p className="text-center text-[11px] text-muted-foreground">
             © 2026 Nixora · Privacy · Terms
           </p>
         </div>

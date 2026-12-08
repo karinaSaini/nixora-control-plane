@@ -15,21 +15,20 @@ import { Button } from "@/components/ui/button";
 type SignupPath = "organization" | "invitation";
 
 interface SignupResponse {
-  success: boolean;
   data: {
     user: {
-      id: string;
+      id?: string;
       email: string;
-      name: string;
+      name?: string;
       email_verified: boolean;
     };
     organization: {
       id: string;
       name: string;
       role: string;
-    };
+    } | null;
     verification_required: boolean;
-    next_action: {
+    next_action?: {
       type: string;
       message: string;
     };
@@ -45,10 +44,13 @@ export function CreateAccountForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const invitationTokenFromUrl = searchParams.get("token") ?? "";
+  const invitationTokenFromUrl =
+    searchParams.get("token") ?? searchParams.get("invitation_token") ?? "";
 
   const [signupPath, setSignupPath] = useState<SignupPath>(
-    searchParams.get("flow") === "invitation" ? "invitation" : "organization",
+    searchParams.get("flow") === "invitation" || Boolean(invitationTokenFromUrl)
+      ? "invitation"
+      : "organization",
   );
 
   const [invitationToken, setInvitationToken] = useState(
@@ -67,8 +69,7 @@ export function CreateAccountForm() {
     setError("");
     setIsSubmitting(true);
 
-    const form = event.currentTarget;
-    const formData = new FormData(form);
+    const formData = new FormData(event.currentTarget);
 
     const requestBody = {
       email: String(formData.get("email") ?? "").trim(),
@@ -95,15 +96,20 @@ export function CreateAccountForm() {
         body: JSON.stringify(requestBody),
       });
 
-      if (!response.success) {
-        throw new Error("Signup was not successful. Please try again.");
+      if (!response?.data) {
+        throw new Error("Unexpected server response. Please try again.");
       }
 
-      console.log("Signup API response:", response);
+      if (!response.data.verification_required) {
+        throw new Error(
+          "Email verification is not required in the server response. Please contact support.",
+        );
+      }
 
       const params = new URLSearchParams();
 
       params.set("state", "sent");
+      params.set("email", requestBody.email);
 
       if (signupPath === "invitation") {
         params.set("flow", "invitation");
@@ -125,20 +131,20 @@ export function CreateAccountForm() {
   }
 
   const inputClass =
-    "h-11 rounded-md border-[#29292F] bg-[#101012] px-3.5 text-sm text-[#F4F4F5] placeholder:text-[#66666F] focus-visible:border-[#A78BFA] focus-visible:ring-[#A78BFA]/20";
+    "h-11 rounded-md border border-input bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground shadow-none transition-colors duration-150 hover:border-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20";
 
-  const helperClass = "mt-1.5 text-xs leading-5 text-[#92929B]";
+  const helperClass = "mt-1.5 text-xs leading-5 text-muted-foreground";
 
   return (
-    <Card className="w-full">
+    <Card className="w-full border border-border bg-card shadow-none">
       <CardContent className="p-6 sm:p-8">
         {/* Heading */}
         <div>
-          <h1 className="text-[30px] font-semibold leading-[1.2] tracking-[-0.03em] text-[#EDEDED] sm:text-[36px]">
+          <h1 className="text-[30px] font-semibold leading-[1.2] tracking-[-0.03em] text-card-foreground sm:text-[36px]">
             Your next release starts here
           </h1>
 
-          <p className="mt-2 text-sm leading-6 text-[#A1A1A1]">
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Create your account and set up your organization.
           </p>
         </div>
@@ -149,7 +155,7 @@ export function CreateAccountForm() {
             <div className="space-y-2">
               <Label
                 htmlFor="fullName"
-                className="text-xs font-medium text-[#EDEDED]"
+                className="text-xs font-medium text-foreground"
               >
                 Full name
               </Label>
@@ -160,6 +166,7 @@ export function CreateAccountForm() {
                 type="text"
                 placeholder="Alex Lee"
                 autoComplete="name"
+                maxLength={160}
                 required
                 className={inputClass}
               />
@@ -168,7 +175,7 @@ export function CreateAccountForm() {
             <div className="space-y-2">
               <Label
                 htmlFor="email"
-                className="text-xs font-medium text-[#EDEDED]"
+                className="text-xs font-medium text-foreground"
               >
                 {signupPath === "invitation"
                   ? "Invited email"
@@ -181,6 +188,7 @@ export function CreateAccountForm() {
                 type="email"
                 placeholder="alex@meridian.dev"
                 autoComplete="email"
+                maxLength={320}
                 required
                 className={inputClass}
               />
@@ -195,7 +203,7 @@ export function CreateAccountForm() {
             <div className="space-y-2">
               <Label
                 htmlFor="password"
-                className="text-xs font-medium text-[#EDEDED]"
+                className="text-xs font-medium text-foreground"
               >
                 Password
               </Label>
@@ -207,6 +215,7 @@ export function CreateAccountForm() {
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
                   minLength={12}
+                  maxLength={128}
                   required
                   className={`${inputClass} pr-11`}
                 />
@@ -215,7 +224,7 @@ export function CreateAccountForm() {
                   type="button"
                   onClick={() => setShowPassword((current) => !current)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute inset-y-0 right-3 flex items-center text-[#92929B] transition-colors hover:text-white"
+                  className="absolute inset-y-0 right-3 flex items-center text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {showPassword ? (
                     <EyeOff className="size-4" />
@@ -235,7 +244,7 @@ export function CreateAccountForm() {
 
           {/* Signup path */}
           <div className="mt-8">
-            <div className="grid grid-cols-2 rounded-lg border border-[#29292F] bg-[#101012] p-1">
+            <div className="grid grid-cols-2 rounded-lg border border-border bg-background p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -245,8 +254,8 @@ export function CreateAccountForm() {
                 aria-pressed={signupPath === "organization"}
                 className={`rounded-md px-2 py-2.5 text-xs font-medium transition-colors sm:text-sm ${
                   signupPath === "organization"
-                    ? "bg-[#211B2D] text-[#B4A0FF]"
-                    : "text-[#92929B] hover:text-[#E4E4E7]"
+                    ? "bg-accent text-accent-foreground"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 Create organization
@@ -261,8 +270,8 @@ export function CreateAccountForm() {
                 aria-pressed={signupPath === "invitation"}
                 className={`rounded-md px-2 py-2.5 text-xs font-medium transition-colors sm:text-sm ${
                   signupPath === "invitation"
-                    ? "bg-[#211B2D] text-[#B4A0FF]"
-                    : "text-[#92929B] hover:text-[#E4E4E7]"
+                    ? "bg-accent text-accent-foreground"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 Use invitation
@@ -276,7 +285,7 @@ export function CreateAccountForm() {
               <div className="space-y-2">
                 <Label
                   htmlFor="organizationName"
-                  className="text-xs font-medium text-[#EDEDED]"
+                  className="text-xs font-medium text-foreground"
                 >
                   Organization name
                 </Label>
@@ -286,6 +295,7 @@ export function CreateAccountForm() {
                   name="organizationName"
                   type="text"
                   placeholder="Meridian Engineering"
+                  maxLength={160}
                   required
                   className={inputClass}
                 />
@@ -294,7 +304,7 @@ export function CreateAccountForm() {
               <div className="space-y-2">
                 <Label
                   htmlFor="organizationSlug"
-                  className="text-xs font-medium text-[#EDEDED]"
+                  className="text-xs font-medium text-foreground"
                 >
                   Organization slug
                 </Label>
@@ -304,6 +314,8 @@ export function CreateAccountForm() {
                   name="organizationSlug"
                   type="text"
                   placeholder="meridian-engineering"
+                  minLength={2}
+                  maxLength={80}
                   pattern="[a-z0-9]+(-[a-z0-9]+)*"
                   required
                   className={inputClass}
@@ -321,7 +333,7 @@ export function CreateAccountForm() {
             <div className="mt-6 space-y-2">
               <Label
                 htmlFor="invitationToken"
-                className="text-xs font-medium text-[#EDEDED]"
+                className="text-xs font-medium text-foreground"
               >
                 Invitation token
               </Label>
@@ -345,7 +357,7 @@ export function CreateAccountForm() {
           )}
 
           {/* Terms */}
-          <label className="mt-6 flex cursor-pointer items-start gap-2.5 text-xs leading-5 text-[#D4D4D8]">
+          <label className="mt-6 flex cursor-pointer items-start gap-2.5 text-xs leading-5 text-foreground">
             <input
               type="checkbox"
               name="terms"
@@ -357,14 +369,14 @@ export function CreateAccountForm() {
               I agree to the{" "}
               <Link
                 href="/terms"
-                className="text-[#B4A0FF] transition-colors hover:text-white"
+                className="text-[#7D57EF] transition-colors hover:opacity-75 dark:text-[#B4A0FF]"
               >
                 Terms of Service
               </Link>{" "}
               and{" "}
               <Link
                 href="/privacy"
-                className="text-[#B4A0FF] transition-colors hover:text-white"
+                className="text-[#7D57EF] transition-colors hover:opacity-75 dark:text-[#B4A0FF]"
               >
                 Privacy Policy
               </Link>
@@ -376,7 +388,7 @@ export function CreateAccountForm() {
           {error && (
             <div
               role="alert"
-              className="mt-5 rounded-md border border-red-500/30 bg-red-500/10 px-3.5 py-3 text-sm text-red-400"
+              className="mt-5 rounded-md border border-red-500/30 bg-red-500/10 px-3.5 py-3 text-sm text-red-600 dark:text-red-400"
             >
               {error}
             </div>
@@ -396,18 +408,18 @@ export function CreateAccountForm() {
           </Button>
 
           {signupPath === "invitation" && (
-            <p className="mt-4 text-xs leading-5 text-[#92929B]">
+            <p className="mt-4 text-xs leading-5 text-muted-foreground">
               Organization name and slug are not required on this path.
             </p>
           )}
 
           {/* Sign in link */}
-          <div className="mt-6 border-t border-[#29292F] pt-5">
-            <p className="text-xs text-[#A1A1A1]">
+          <div className="mt-6 border-t border-border pt-5">
+            <p className="text-xs text-muted-foreground">
               Already registered?{" "}
               <Link
                 href="/sign-in"
-                className="inline-flex items-center gap-1 font-medium text-[#E4E4E7] transition-colors hover:text-white"
+                className="inline-flex items-center gap-1 font-medium text-foreground transition-colors hover:opacity-75"
               >
                 Sign in
                 <ArrowRight className="size-3.5" strokeWidth={1.8} />
@@ -416,7 +428,7 @@ export function CreateAccountForm() {
           </div>
 
           {/* Footer */}
-          <p className="mt-6 text-center text-[11px] text-[#85858F]">
+          <p className="mt-6 text-center text-[11px] text-muted-foreground">
             © 2026 Nixora · Privacy · Terms
           </p>
         </form>
