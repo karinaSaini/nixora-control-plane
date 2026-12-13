@@ -33,16 +33,18 @@ export function SidebarNavItem({
       aria-current={isActive ? "page" : undefined}
       title={collapsed ? title : undefined}
       className={`
-        flex min-h-10 items-center rounded-md
-        text-sm font-semibold leading-none tracking-normal
-        transition-colors duration-200
-        ${collapsed ? "justify-center px-0" : "gap-3 px-3"}
-        ${
-          isActive
-            ? "bg-[#1A1A1A] text-[#B4A0FF]"
-            : "text-[#A1A1AA] hover:bg-[#1A1A1A] hover:text-[#B4A0FF]"
-        }
-      `}
+  flex min-h-10 items-center rounded-md
+  text-sm font-semibold leading-none tracking-normal
+  transition-colors duration-200
+  ${collapsed ? "justify-center px-0" : "gap-3 px-3"}
+  
+${
+  isActive
+    ? "bg-[#F2F2F2] text-black dark:bg-sidebar-accent dark:text-sidebar-accent-foreground"
+    : "text-sidebar-foreground/70 hover:bg-[#F2F2F2] hover:text-black dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground"
+}
+
+`}
     >
       <Icon size={18} strokeWidth={1.8} className="shrink-0" />
 
