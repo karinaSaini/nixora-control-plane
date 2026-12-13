@@ -1,9 +1,9 @@
 export default function ConsoleFooter() {
   return (
-    <footer className="mt-8 flex w-full flex-row items-center justify-between gap-3 border-t border-white/[0.06] pt-5">
-      <span className="text-[11px] text-[#71717A]">Nixora console</span>
+    <footer className="flex h-full w-full items-center justify-between gap-3">
+      <span className="text-[11px] text-muted-foreground">Nixora console</span>
 
-      <span className="text-[10px] text-[#71717A]">All times UTC</span>
+      <span className="text-[10px] text-muted-foreground">All times UTC</span>
     </footer>
   );
 }

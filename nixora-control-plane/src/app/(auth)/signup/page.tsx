@@ -10,7 +10,9 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
   const { invitation_token } = await searchParams;
 
   if (invitation_token) {
-    redirect(`/invitation/${encodeURIComponent(invitation_token)}`);
+    redirect(
+      `/create-account?flow=invitation&token=${encodeURIComponent(invitation_token)}`,
+    );
   }
 
   redirect("/create-account");
