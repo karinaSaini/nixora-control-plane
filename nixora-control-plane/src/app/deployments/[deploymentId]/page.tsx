@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 
 import { AppLayout } from "@/components/layout/app-layout";
 
@@ -15,7 +15,10 @@ import { DeploymentSiteUrl } from "@/components/deployments/detail/deployment-si
 import { DeploymentSnapshot } from "@/components/deployments/detail/deployment-snapshot";
 import { DeploymentWorkflow } from "@/components/deployments/detail/deployment-workflow";
 import { DeploymentApprovalDialog } from "@/components/deployments/detail/deployment-approval-dialog";
-import { DeploymentSecurityChecks } from "@/components/deployments/detail/deployment-security-checks";
+import {
+  DeploymentSecurityChecks,
+  type SecurityCheckStatus,
+} from "@/components/deployments/detail/deployment-security-checks";
 import { DeploymentReleaseChanges } from "@/components/deployments/detail/deployment-release-changes";
 
 type DeploymentStatus =
@@ -43,11 +46,26 @@ const statusOptions = [
   { label: "Failed", value: "failed" },
 ];
 
+const securityStatusOptions = [
+  { label: "Queued", value: "queued" },
+  { label: "Running", value: "running" },
+  { label: "Passed", value: "passed" },
+  { label: "Warnings", value: "warnings" },
+  { label: "Blocked", value: "blocked" },
+  { label: "Unavailable", value: "unavailable" },
+  { label: "Skipped", value: "skipped" },
+  { label: "Report-only warning", value: "report_only" },
+];
+
 export default function DeploymentDetailPage() {
   const params = useParams<{ deploymentId: string }>();
+  const router = useRouter();
   const deploymentId = params.deploymentId;
 
   const [status, setStatus] = useState<DeploymentStatus>("awaiting_approval");
+
+  const [securityStatus, setSecurityStatus] =
+    useState<SecurityCheckStatus>("queued");
 
   const [approvalOpen, setApprovalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<DeploymentTab>("overview");
@@ -66,6 +84,7 @@ export default function DeploymentDetailPage() {
   };
 
   const showSecurityChecks = [
+    "queued",
     "scanning",
     "deploying",
     "verifying",
@@ -74,8 +93,20 @@ export default function DeploymentDetailPage() {
 
   const showReleaseChanges = status === "success";
 
+  const handleDeploymentStatusChange = (nextStatus: DeploymentStatus) => {
+    setStatus(nextStatus);
+
+    if (nextStatus === "queued") {
+      setSecurityStatus("queued");
+    } else if (["scanning", "deploying", "verifying"].includes(nextStatus)) {
+      setSecurityStatus("running");
+    } else if (nextStatus === "success") {
+      setSecurityStatus("passed");
+    }
+  };
+
   const handleApprove = () => {
-    setStatus("queued");
+    handleDeploymentStatusChange("queued");
     setApprovalOpen(false);
   };
 
@@ -88,22 +119,51 @@ export default function DeploymentDetailPage() {
   return (
     <AppLayout>
       <section className="mx-auto w-full max-w-[1600px] space-y-6 px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
-        <div className="flex items-center justify-end gap-2">
-          <span className="text-xs text-muted-foreground">Preview state</span>
+        {/* Preview controls */}
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">
+              Deployment state
+            </span>
 
-          <select
-            value={status}
-            onChange={(event) =>
-              setStatus(event.target.value as DeploymentStatus)
-            }
-            className="h-9 rounded-lg border border-border bg-card px-3 text-xs text-foreground"
-          >
-            {statusOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            <select
+              value={status}
+              onChange={(event) =>
+                handleDeploymentStatusChange(
+                  event.target.value as DeploymentStatus,
+                )
+              }
+              className="h-9 rounded-lg border border-border bg-card px-3 text-xs text-foreground"
+            >
+              {statusOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {showSecurityChecks && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">
+                Security state
+              </span>
+
+              <select
+                value={securityStatus}
+                onChange={(event) =>
+                  setSecurityStatus(event.target.value as SecurityCheckStatus)
+                }
+                className="h-9 rounded-lg border border-border bg-card px-3 text-xs text-foreground"
+              >
+                {securityStatusOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
         <DeploymentHeader
@@ -135,11 +195,7 @@ export default function DeploymentDetailPage() {
               <DeploymentWorkflow status={status} />
 
               {showSecurityChecks && (
-                <DeploymentSecurityChecks
-                  status={
-                    status as "scanning" | "deploying" | "verifying" | "success"
-                  }
-                />
+                <DeploymentSecurityChecks status={securityStatus} />
               )}
             </div>
 
@@ -160,7 +216,15 @@ export default function DeploymentDetailPage() {
                 planVersion="Created during planning"
                 sourcePath="root apps/storefront"
               />
-              {showReleaseChanges && <DeploymentReleaseChanges />}
+
+              {showReleaseChanges && (
+                <DeploymentReleaseChanges
+                  comparisonStatus="compared"
+                  onViewChanges={() =>
+                    router.push(`/deployments/${deploymentId}/release-changes`)
+                  }
+                />
+              )}
             </div>
           </div>
         )}
@@ -174,6 +238,7 @@ export default function DeploymentDetailPage() {
                   ? "Deployment logs"
                   : "Deployment steps"}
             </p>
+
             <p className="mt-1 text-xs text-muted-foreground">
               This view will be connected to deployment data next.
             </p>
