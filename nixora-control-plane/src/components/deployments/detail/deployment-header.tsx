@@ -269,22 +269,6 @@ export function DeploymentHeader({
           {isSuccess && (
             <>
               <Button
-                variant="outline"
-                size="sm"
-                className="btn-primary h-10 w-full cursor-pointer gap-2 sm:w-auto"
-              >
-                <a
-                  href={deploymentUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 whitespace-nowrap"
-                >
-                  <span>Open site</span>
-                  <ExternalLink className="size-3.5 shrink-0" />
-                </a>
-              </Button>
-
-              <Button
                 type="button"
                 variant="outline"
                 size="sm"
@@ -298,8 +282,25 @@ export function DeploymentHeader({
                   <Copy className="size-3.5 shrink-0" />
                 )}
               </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
+                className="btn-primary h-10 w-full cursor-pointer gap-2 sm:w-auto"
+              >
+                <a
+                  href={deploymentUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2"
+                >
+                  <span>Open site</span>
+                  <ExternalLink className="size-3.5 shrink-0" />
+                </a>
+              </Button>
             </>
           )}
+
           {isAwaitingApproval && (
             <Button
               type="button"
