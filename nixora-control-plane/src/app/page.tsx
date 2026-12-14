@@ -1,11 +1,11 @@
 import { AppLayout } from "@/components/layout/app-layout";
+import ConsoleFooter from "@/components/layout/ConsoleFooter";
+
 import { OverviewStats } from "@/components/overview/overview-stats";
 import { NeedsAttention } from "@/components/overview/needs-attention";
 import { QuickActions } from "@/components/overview/quick-actions";
 import { RecentDeployments } from "@/components/overview/recent-deployments";
 import { OverviewWorkloads } from "@/components/overview/overview-workloads";
-
-import { OverviewAccountInfo } from "@/components/overview/overview-account-info";
 
 import { Button } from "@/components/ui/button";
 
@@ -16,24 +16,24 @@ export default function Home() {
         {/* Overview Header */}
         <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-medium tracking-tight text-foreground">
+            <h1 className="text-2xl font-medium tracking-tight text-[#F4F4F5]">
               Overview
             </h1>
 
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              <OverviewAccountInfo />
+            <p className="mt-1.5 text-sm text-[#A1A1AA]">
+              Meridian Engineering · Production at a glance.
             </p>
           </div>
 
-          <div className="flex w-full items-center gap-3 sm:w-auto sm:gap-4">
+          <div className="flex items-center gap-6">
             <Button
               variant="outline"
-              className="btn-surface h-11 min-w-0 flex-1 cursor-pointer px-3 shadow-none sm:flex-none"
+              className="h-9 cursor-pointer rounded-md border border-[#303036]  bg-[#222222] px-3 text-xs text-[#E4E4E7] shadow-none hover:border-[#45454D] hover:bg-white/6 hover:text-white"
             >
               View deployments
             </Button>
 
-            <Button className="btn-primary h-11 min-w-0 flex-1 cursor-pointer sm:flex-none">
+            <Button className="bt-primary h-9 cursor-pointer rounded-md border">
               Create workload
             </Button>
           </div>
@@ -57,6 +57,11 @@ export default function Home() {
             <QuickActions />
             <OverviewWorkloads />
           </div>
+        </div>
+
+        {/* Footer */}
+        <div className="mt-auto pt-8">
+          <ConsoleFooter />
         </div>
       </section>
     </AppLayout>

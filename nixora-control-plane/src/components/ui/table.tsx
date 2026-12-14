@@ -32,11 +32,12 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   return (
     <tbody
       data-slot="table-body"
-      className={cn("[&_tr:last-child]:border-b", className)}
+      className={cn("[&_tr:last-child]:border-0", className)}
       {...props}
     />
   );
 }
+
 function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
   return (
     <tfoot

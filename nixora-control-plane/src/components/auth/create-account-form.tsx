@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
@@ -56,15 +56,6 @@ export function CreateAccountForm() {
   const [invitationToken, setInvitationToken] = useState(
     invitationTokenFromUrl,
   );
-  const [hasInvitationTokenFromUrl] = useState(
-    Boolean(invitationTokenFromUrl),
-  );
-
-  useEffect(() => {
-    if (!invitationTokenFromUrl) return;
-
-    window.history.replaceState(null, "", "/create-account");
-  }, [invitationTokenFromUrl]);
 
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -354,7 +345,7 @@ export function CreateAccountForm() {
                 placeholder="Enter your invitation token"
                 value={invitationToken}
                 onChange={(event) => setInvitationToken(event.target.value)}
-                readOnly={hasInvitationTokenFromUrl}
+                readOnly={Boolean(invitationTokenFromUrl)}
                 required
                 className={inputClass}
               />

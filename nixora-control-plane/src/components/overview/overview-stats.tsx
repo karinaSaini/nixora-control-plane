@@ -35,30 +35,30 @@ export function OverviewStats() {
       {stats.map((stat) => (
         <Card
           key={stat.title}
-          className="flex flex-col gap-3 rounded-card bg-card shadow-none"
+          className="gap-0 rounded-lg border-[#29292F] bg-[#101012] py-0 shadow-none"
         >
           <CardContent className="flex min-h-30 flex-col justify-center p-3 sm:p-4">
-            <p className="text-xs text-muted-foreground">{stat.title}</p>
+            <p className="text-xs text-[#A1A1A1]">{stat.title}</p>
 
             <div className="mt-2 flex min-w-0 items-center gap-2">
               {stat.status === "waiting" && (
-                <Clock3 className="overview-status-waiting size-4.25 shrink-0" />
+                <Clock3 className="size-4.25 shrink-0 text-[#F5A524]" />
               )}
 
               {stat.status === "building" && (
-                <LoaderCircle className="overview-status-building size-4.5 shrink-0" />
+                <LoaderCircle className="size-4.5 shrink-0 text-[#52A8FF]" />
               )}
 
               {stat.status === "success" && (
-                <CircleCheck className="overview-status-success size-4.25 shrink-0" />
+                <CircleCheck className="size-4.25 shrink-0 text-[#45D483]" />
               )}
 
-              <span className="min-w-0 break-all text-lg font-medium tracking-tight text-card-foreground sm:text-[21px]">
+              <span className="min-w-0 break-all text-lg font-medium tracking-tight text-[#EDEDED] sm:text-[21px]">
                 {stat.value}
               </span>
             </div>
 
-            <p className="mt-2 text-xs leading-5 text-muted-foreground">
+            <p className="mt-2 text-xs leading-5 text-[#A1A1A1]">
               {stat.description}
             </p>
           </CardContent>

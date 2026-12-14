@@ -2,85 +2,57 @@
 
 import { useState, type FormEvent } from "react";
 import { AppLayout } from "@/components/layout/app-layout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { toast } from "sonner";
+import ConsoleFooter from "@/components/layout/ConsoleFooter";
 import {
   ArrowLeft,
+  Bot,
   Braces,
   Check,
   ChevronDown,
-  Rocket,
-  ShieldCheck,
-  Upload,
-  Lock,
+  Clock3,
+  Code2,
+  Layers3,
+  Network,
+  Plus,
+  Server,
+  Workflow,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { apiRequest } from "@/lib/api";
 
-type CreateWorkloadResponse = {
-  data: {
-    workload: {
-      id: string;
-      name: string;
-      status: string;
-    };
-  };
-  meta: unknown;
-};
+const workloadTypes = [
+  { value: "frontend_app", label: "Frontend app", icon: Code2 },
+  { value: "backend_api", label: "Backend API", icon: Server },
+  { value: "grpc_service", label: "gRPC service", icon: Network },
+  { value: "background_worker", label: "Background worker", icon: Workflow },
+  { value: "scheduled_job", label: "Scheduled job", icon: Clock3 },
+  { value: "ai_agent", label: "AI agent", icon: Bot },
+  { value: "internal_service", label: "Internal service", icon: Layers3 },
+  { value: "multi_service_app", label: "Multi-service app", icon: Braces },
+];
 
 const inputClass =
-  "h-11 w-full min-w-0 rounded-md border border-input bg-background px-3.5 text-sm text-foreground shadow-none outline-none transition-colors duration-150 placeholder:text-muted-foreground hover:border-ring/60 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20";
+  "h-11 w-full min-w-0 rounded-lg border border-white/[0.10] bg-[#111113] px-3.5 text-sm text-[#F4F4F5] outline-none transition-all placeholder:text-[#656570] hover:border-white/[0.16] focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/15";
 
-const labelClass = "mb-1.5 block text-[12px] font-medium text-foreground";
-
-const runtimeOptions = [
-  {
-    value: "static_site",
-    label: "Static site",
-    description: "Deploy with Cloudflare Pages.",
-  },
-  {
-    value: "ssr_application",
-    label: "SSR application",
-    description: "Deploy with a Cloudflare Worker.",
-  },
-];
-
-const nextSteps = [
-  {
-    title: "Upload a source bundle",
-    description: "Upload a ZIP, gzip or tar archive.",
-    icon: Upload,
-  },
-  {
-    title: "Verify the source bundle",
-    description: "Wait for source verification to finish.",
-    icon: ShieldCheck,
-  },
-  {
-    title: "Create a deployment",
-    description: "Framework and package manager are detected.",
-    icon: Rocket,
-  },
-  {
-    title: "Build and deploy",
-    description:
-      "Production waits for approval, then builds, deploys and verifies.",
-    icon: Check,
-  },
-];
+const labelClass = "mb-2 block text-[13px] font-medium text-[#D4D4D8]";
 
 export default function CreateWorkloadPage() {
   const router = useRouter();
 
   const [name, setName] = useState("");
+  const [type, setType] = useState("backend_api");
   const [environment, setEnvironment] = useState("production");
-  const [runtimeTarget, setRuntimeTarget] = useState("static_site");
-  const [metadata, setMetadata] = useState('{\n  "team": "web"\n}');
+  const [provider, setProvider] = useState("aws");
+  const [runtimeTarget, setRuntimeTarget] = useState("ecs_fargate");
+  const [metadata, setMetadata] = useState('{\n  "owner_team": "platform"\n}');
   const [showMetadata, setShowMetadata] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState<{
+    id: string;
+    name: string;
+    status: string;
+  } | null>(null);
 
   const slug = name
     .trim()
@@ -91,9 +63,8 @@ export default function CreateWorkloadPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (loading) return;
-
     setError("");
+    setSuccess(null);
 
     let parsedMetadata: Record<string, unknown> = {};
 
@@ -123,35 +94,41 @@ export default function CreateWorkloadPage() {
     setLoading(true);
 
     try {
-      const response = await apiRequest<CreateWorkloadResponse>(
-        "/v1/workloads",
-        {
-          method: "POST",
-          headers: {
-            "Idempotency-Key": crypto.randomUUID(),
-          },
-          body: JSON.stringify({
-            name: name.trim(),
-            type: "frontend_app",
-            environment: environment.trim().toLowerCase(),
-            provider: "cloudflare",
-            runtime_target: runtimeTarget,
-            metadata: parsedMetadata,
-          }),
+      const response = await fetch("/v1/workloads", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
-      );
-
-      toast.success("Workload created successfully", {
-        description: "Your new workload is now available.",
+        body: JSON.stringify({
+          name: name.trim(),
+          type,
+          environment: environment.trim().toLowerCase(),
+          provider: provider.trim().toLowerCase(),
+          runtime_target: runtimeTarget.trim().toLowerCase(),
+          metadata: parsedMetadata,
+        }),
       });
-      router.push("/workloads");
-    } catch (err) {
-      console.error("Create workload API error:", err);
 
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Unable to create workload. Please try again.",
+        );
+      }
+
+      const workload = result.data.workload;
+
+      setSuccess({
+        id: workload.id,
+        name: workload.name,
+        status: workload.status,
+      });
+    } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to create workload. Please try again.",
+          : "Something went wrong. Please try again.",
       );
     } finally {
       setLoading(false);
@@ -160,42 +137,33 @@ export default function CreateWorkloadPage() {
 
   return (
     <AppLayout>
-      <div className="mx-auto flex min-h-[calc(100dvh-64px)] w-full max-w-330 flex-col px-4 py-5 sm:px-6 sm:py-7 xl:px-8">
-        {/* Back navigation */}
-        <div className="mb-5">
-          <button
-            type="button"
-            onClick={() => router.push("/workloads")}
-            className="
-              inline-flex cursor-pointer items-center gap-2
-              text-xs text-muted-foreground
-              transition-colors hover:text-foreground
-            "
-          >
-            <ArrowLeft className="size-4" />
-            Back to workloads
-          </button>
-        </div>
-
+      <div className="mx-auto flex min-h-[calc(100dvh-64px)] w-full max-w-[1500px] flex-col px-4 py-6 sm:px-6 sm:py-8 xl:px-8">
         {/* Page heading */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">
-            Create workload
-          </h1>
-
-          <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-muted-foreground">
-            Frontend apps deploy to Cloudflare from a verified source bundle.
-          </p>
+        <div className="mb-7 flex flex-col gap-4 sm:mb-9 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <button
+              type="button"
+              onClick={() => router.push("/workloads")}
+              className="mb-5 inline-flex cursor-pointer items-center gap-2 text-xs text-[#85858F] transition-colors hover:text-white"
+            >
+              <ArrowLeft className="size-4 " />
+              Back to workloads
+            </button>
+          </div>
         </div>
 
-        {/* Main content */}
-        <div className="grid flex-1 grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.78fr)]">
-          {/* Form card */}
-          <Card className="min-w-0 rounded-xl border-border bg-card p-0 shadow-none">
-            <CardContent className="px-5 py-5 sm:px-6">
-              <form onSubmit={handleSubmit}>
-                <div className="space-y-4">
-                  {/* Name */}
+        {/* Main layout */}
+        <div className="grid flex-1 grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.75fr)] xl:gap-6">
+          {/* Form panel */}
+          <section className="min-w-0 overflow-hidden rounded-xl border border-white/[0.09] bg-[#151518]">
+            <div className="border-b border-white/[0.07] px-4 py-5 sm:px-6">
+              <h2>Create workload</h2>
+            </div>
+
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6">
+              {/* Workload details */}
+              <div className="mb-7">
+                <div className="space-y-5">
                   <div>
                     <label htmlFor="workload-name" className={labelClass}>
                       Name
@@ -205,24 +173,21 @@ export default function CreateWorkloadPage() {
                       id="workload-name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. storefront"
+                      placeholder="e.g. payments-api"
                       className={inputClass}
                       required
                     />
 
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-[11px] text-[#71717A]">
                         A unique name for your workload.
                       </span>
-
-                      <span className="break-all font-mono text-[10px] text-muted-foreground">
-                        Generated slug: {slug || "workload-slug"} · Scope:
-                        Production
+                      <span className="break-all font-mono text-[10px] text-[#85858F]">
+                        {slug || "workload-slug"}
                       </span>
                     </div>
                   </div>
 
-                  {/* Workload type */}
                   <div>
                     <label htmlFor="workload-type" className={labelClass}>
                       Workload type
@@ -231,293 +196,260 @@ export default function CreateWorkloadPage() {
                     <div className="relative">
                       <input
                         id="workload-type"
-                        value="frontend_app"
+                        value={type}
                         readOnly
-                        className={`${inputClass} cursor-default pr-10 font-mono`}
+                        className={`${inputClass} cursor-default border-[#7D57EF]/30 bg-[#7D57EF]/[0.05] pr-10 text-[#D8C8FF]`}
                       />
-
-                      <ChevronDown
+                      <Check
                         size={15}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#A78BFA]"
                       />
                     </div>
+                    <p className="mt-2 text-[11px] text-[#71717A]">
+                      Select a workload type from the panel on the right.
+                    </p>
                   </div>
+                </div>
+              </div>
 
-                  {/* Environment */}
-                  <div>
+              <div className="mb-7 border-t border-white/[0.07]" />
+
+              {/* Deployment configuration */}
+              <div className="mb-7">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div className="min-w-0">
                     <label htmlFor="environment" className={labelClass}>
                       Environment
                     </label>
-
-                    <div className="relative">
-                      <select
-                        id="environment"
-                        value={environment}
-                        onChange={(e) => setEnvironment(e.target.value)}
-                        className={`${inputClass} appearance-none pr-10 scheme-light dark:scheme-dark`}
-                      >
-                        <option value="production">Production</option>
-                      </select>
-
-                      <ChevronDown
-                        size={15}
-                        className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-                      />
-                    </div>
-
-                    <p className="mt-1.5 text-[11px] text-muted-foreground">
-                      Production deployments wait for an eligible approver.
-                    </p>
+                    <input
+                      id="environment"
+                      value={environment}
+                      onChange={(e) => setEnvironment(e.target.value)}
+                      placeholder="production"
+                      className={inputClass}
+                      required
+                    />
                   </div>
 
-                  {/* Provider */}
-                  <div>
+                  <div className="min-w-0">
                     <label htmlFor="provider" className={labelClass}>
                       Provider
                     </label>
+                    <input
+                      id="provider"
+                      value={provider}
+                      onChange={(e) => setProvider(e.target.value)}
+                      placeholder="aws"
+                      className={inputClass}
+                      required
+                    />
+                  </div>
 
-                    <div className="relative">
-                      <input
-                        id="provider"
-                        value="Cloudflare"
-                        readOnly
-                        className={`${inputClass} cursor-default pl-10`}
-                      />
-
-                      <Lock
-                        size={15}
-                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-                      />
-                    </div>
-
-                    <p className="mt-1.5 text-[11px] text-muted-foreground">
-                      Frontend apps currently deploy to Cloudflare only.
+                  <div className="min-w-0 sm:col-span-2">
+                    <label htmlFor="runtime-target" className={labelClass}>
+                      Runtime target
+                    </label>
+                    <input
+                      id="runtime-target"
+                      value={runtimeTarget}
+                      onChange={(e) => setRuntimeTarget(e.target.value)}
+                      placeholder="ecs_fargate"
+                      className={inputClass}
+                      required
+                    />
+                    <p className="mt-2 text-[11px] text-[#71717A]">
+                      Example: ecs_fargate
                     </p>
                   </div>
+                </div>
+              </div>
 
-                  {/* Runtime target */}
-                  <div>
-                    <label className={labelClass}>Runtime target</label>
+              <div className="mb-6 border-t border-white/[0.07]" />
 
-                    <div
-                      role="radiogroup"
-                      aria-label="Runtime target"
-                      className="
-                        grid grid-cols-2 gap-1 rounded-md
-                        border border-border bg-muted p-1
-                      "
-                    >
-                      {runtimeOptions.map((option) => {
-                        const selected = runtimeTarget === option.value;
-
-                        return (
-                          <button
-                            key={option.value}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            onClick={() => setRuntimeTarget(option.value)}
-                            className={`
-                              min-h-9 rounded-lg px-2 py-2
-                              text-xs font-medium transition-colors
-                              focus-visible:outline-none
-                              focus-visible:ring-2 focus-visible:ring-ring/40
-                              ${
-                                selected
-                                  ? "border border-border bg-card text-foreground shadow-sm"
-                                  : "border border-transparent text-muted-foreground hover:bg-background hover:text-foreground"
-                              }
-                            `}
-                          >
-                            {option.label}
-                          </button>
-                        );
-                      })}
+              {/* Advanced metadata */}
+              <div className="mb-6">
+                <button
+                  type="button"
+                  onClick={() => setShowMetadata((prev) => !prev)}
+                  aria-expanded={showMetadata}
+                  className="flex w-full items-center justify-between gap-3 rounded-lg border border-white/[0.07] bg-[#111113] px-3.5 py-3 text-left transition-colors hover:border-white/[0.13]"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/[0.05] text-[#A78BFA]">
+                      <Braces size={16} />
                     </div>
 
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
-                      {runtimeTarget === "static_site"
-                        ? "Static deploys with Cloudflare Pages."
-                        : "SSR deploys a Cloudflare Worker and needs a wrangler.json or wrangler.toml file with a main entry."}
-                    </p>
-                  </div>
-
-                  {/* Metadata */}
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => setShowMetadata((prev) => !prev)}
-                      aria-expanded={showMetadata}
-                      className="
-                        flex w-full items-center justify-between gap-3
-                        rounded-lg bg-muted px-3.5 py-3 text-left
-                        transition-colors hover:bg-accent
-                      "
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div
-                          className="
-                          flex size-8 shrink-0 items-center justify-center
-                          rounded-md bg-[#7D57EF]/10
-                          text-[#7D57EF] dark:text-[#A78BFA]
-                        "
-                        >
-                          <Braces size={16} />
-                        </div>
-
-                        <div>
-                          <span className="block text-xs font-medium text-foreground">
-                            Metadata
-                          </span>
-                          <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                            Optional
-                          </span>
-                        </div>
-                      </div>
-
-                      <ChevronDown
-                        size={16}
-                        className={`
-                          shrink-0 text-muted-foreground
-                          transition-transform duration-200
-                          ${showMetadata ? "rotate-180" : ""}
-                        `}
-                      />
-                    </button>
-
-                    {showMetadata && (
-                      <div className="mt-3">
-                        <label htmlFor="metadata" className={labelClass}>
-                          Metadata (JSON)
-                        </label>
-
-                        <textarea
-                          id="metadata"
-                          value={metadata}
-                          onChange={(e) => setMetadata(e.target.value)}
-                          rows={5}
-                          spellCheck={false}
-                          className={`${inputClass} h-auto min-h-30 resize-y p-3.5 font-mono text-xs leading-6`}
-                          placeholder={'{\n  "team": "web"\n}'}
-                        />
-
-                        <p className="mt-1.5 text-[11px] text-muted-foreground">
-                          Bounded metadata; validated before creation.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Error */}
-                {error && (
-                  <div
-                    role="alert"
-                    className="
-                      mb-4 mt-4 rounded-lg
-                      border border-red-500/20
-                      bg-red-500/6 px-3.5 py-3
-                      text-xs leading-relaxed
-                      text-red-700 dark:text-red-400
-                    "
-                  >
-                    {error}
-                  </div>
-                )}
-
-                {/* Actions */}
-                <div className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-center">
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="
-                      btn-primary inline-flex h-10
-                      w-full cursor-pointer items-center justify-center
-                      gap-3 px-4 text-[13px] font-medium
-                      disabled:cursor-not-allowed disabled:opacity-60
-                      sm:w-auto
-                    "
-                  >
-                    {loading ? (
-                      <>
-                        <span
-                          className="
-                          size-4 animate-spin rounded-full
-                          border-2 border-white/30 border-t-white
-                          dark:border-black/30 dark:border-t-black
-                        "
-                        />
-                        Creating...
-                      </>
-                    ) : (
-                      <>Create workload</>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => router.push("/workloads")}
-                    disabled={loading}
-                    className="
-                      inline-flex h-10 w-full cursor-pointer
-                      items-center justify-center rounded-md px-4
-                      text-[13px] font-medium text-muted-foreground
-                      transition-colors hover:bg-muted
-                      hover:text-foreground
-                      disabled:cursor-not-allowed disabled:opacity-60
-                      sm:w-auto
-                    "
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-
-          {/* Next steps card */}
-          <Card
-            className="
-            min-w-0 rounded-xl border-border bg-card
-            p-0 shadow-none lg:sticky lg:top-6
-          "
-          >
-            <CardHeader className="px-5 py-4">
-              <CardTitle className="text-[15px] font-semibold tracking-tight text-foreground">
-                What happens next
-              </CardTitle>
-            </CardHeader>
-
-            <CardContent className="px-5 pb-5">
-              <div className="space-y-5">
-                {nextSteps.map((step, index) => (
-                  <div key={step.title} className="flex gap-3">
-                    <div
-                      className="
-                      flex size-7 shrink-0 items-center justify-center
-                      rounded-md bg-muted text-muted-foreground
-                    "
-                    >
-                      <span className="text-[10px] font-medium">
-                        {index + 1}
+                    <div className="min-w-0">
+                      <span className="block text-xs font-medium text-[#E4E4E7]">
+                        Advanced configuration
+                      </span>
+                      <span className="mt-1 block text-[11px] text-[#71717A]">
+                        Metadata · Optional
                       </span>
                     </div>
-
-                    <div className="min-w-0 pt-0.5">
-                      <p className="text-xs font-medium text-foreground">
-                        {step.title}
-                      </p>
-
-                      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                        {step.description}
-                      </p>
-                    </div>
                   </div>
-                ))}
+
+                  <ChevronDown
+                    size={16}
+                    className={`shrink-0 text-[#85858F] transition-transform ${
+                      showMetadata ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {showMetadata && (
+                  <div className="mt-3">
+                    <label htmlFor="metadata" className={labelClass}>
+                      Metadata (JSON)
+                    </label>
+
+                    <textarea
+                      id="metadata"
+                      value={metadata}
+                      onChange={(e) => setMetadata(e.target.value)}
+                      rows={5}
+                      spellCheck={false}
+                      className="w-full resize-y rounded-lg border border-white/[0.10] bg-[#101012] p-3.5 font-mono text-xs leading-6 text-[#D4D4D8] outline-none transition-colors placeholder:text-[#656570] focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/15"
+                      placeholder={'{\n  "owner_team": "platform"\n}'}
+                    />
+
+                    <p className="mt-2 text-[11px] text-[#71717A]">
+                      Add optional key-value metadata as a valid JSON object.
+                    </p>
+                  </div>
+                )}
               </div>
-            </CardContent>
-          </Card>
+
+              {/* Feedback */}
+              {error && (
+                <div
+                  role="alert"
+                  className="mb-4 rounded-lg border border-red-500/20 bg-red-500/[0.06] px-3.5 py-3 text-xs leading-relaxed text-red-400"
+                >
+                  {error}
+                </div>
+              )}
+
+              {success && (
+                <div
+                  role="status"
+                  className="mb-4 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] p-3.5"
+                >
+                  <div className="flex items-center gap-2 text-sm font-medium text-emerald-400">
+                    <Check size={16} />
+                    Workload created successfully
+                  </div>
+                  <p className="mt-2 break-all text-xs text-[#A1A1AA]">
+                    {success.name} · {success.id} · {success.status}
+                  </p>
+                </div>
+              )}
+
+              {/* Submit */}
+              <div className="flex flex-col-reverse gap-3 border-t border-white/[0.07] pt-5 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-[11px] leading-relaxed text-[#71717A]">
+                  Your workload will be created in the selected environment.
+                </p>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="btn-primary cursor-pointer inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-md border border-[#EDEDED] px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                >
+                  {loading ? (
+                    <>
+                      <span className="size-4 animate-spin rounded-full border-2 border-black/30 border-t-black" />
+                      Creating...
+                    </>
+                  ) : (
+                    <>
+                      <Plus size={16} />
+                      Create workload
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </section>
+
+          {/* Workload type selector */}
+          <section className="min-w-0 overflow-hidden rounded-xl border border-white/[0.09] bg-[#151518] xl:sticky xl:top-6">
+            <div className="border-b border-white/[0.07] px-4 py-5 sm:px-6">
+              <h2>Choose workload type</h2>
+            </div>
+
+            <div className="p-3 sm:p-4">
+              <div
+                role="radiogroup"
+                aria-label="Choose workload type"
+                className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1"
+              >
+                {workloadTypes.map((item) => {
+                  const selected = type === item.value;
+                  const Icon = item.icon;
+
+                  return (
+                    <button
+                      key={item.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setType(item.value)}
+                      className={`group flex min-h-[62px] min-w-0 items-center gap-3 rounded-lg border px-3.5 py-3 text-left transition-all duration-200 ${
+                        selected
+                          ? "border-[#8B5CF6]/60 bg-[#7D57EF]/[0.12] shadow-[inset_0_0_0_1px_rgba(125,87,239,0.08)]"
+                          : "border-white/[0.055] bg-[#111113] hover:border-white/[0.14] hover:bg-[#1C1C21]"
+                      }`}
+                    >
+                      <div
+                        className={`flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                          selected
+                            ? "bg-[#7D57EF]/20 text-[#C4AEFF]"
+                            : "bg-white/[0.045] text-[#85858F] group-hover:text-[#C4B5FD]"
+                        }`}
+                      >
+                        <Icon size={17} strokeWidth={1.8} />
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <span
+                          className={`block break-words text-xs font-medium sm:text-[13px] ${
+                            selected ? "text-[#E9DDFF]" : "text-[#D4D4D8]"
+                          }`}
+                        >
+                          {item.label}
+                        </span>
+                        <span className="mt-1 block break-all font-mono text-[10px] text-[#71717A]">
+                          {item.value}
+                        </span>
+                      </div>
+
+                      <div
+                        className={`flex size-[18px] shrink-0 items-center justify-center rounded-full border transition-colors ${
+                          selected
+                            ? "border-[#A78BFA] bg-[#7D57EF] text-white"
+                            : "border-white/20 text-transparent group-hover:border-white/40"
+                        }`}
+                      >
+                        {selected && <Check size={11} strokeWidth={3} />}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="border-t border-white/[0.07] px-4 py-3.5 sm:px-5">
+              <p className="text-[11px] leading-relaxed text-[#71717A]">
+                Selected type is automatically applied to your workload
+                configuration.
+              </p>
+            </div>
+          </section>
         </div>
+
+        {/* Footer */}
+        <ConsoleFooter />
       </div>
     </AppLayout>
   );

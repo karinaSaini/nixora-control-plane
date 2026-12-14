@@ -26,21 +26,6 @@ interface LoginResponse {
   };
 }
 
-interface CurrentUserResponse {
-  data: {
-    active_organization: {
-      id: string;
-      name: string;
-      role: string;
-    } | null;
-    organizations: {
-      id: string;
-      name: string;
-      role: string;
-    }[];
-  };
-}
-
 export function SignInForm() {
   const router = useRouter();
 
@@ -86,32 +71,6 @@ export function SignInForm() {
 
       const expiresAt = Date.now() + response.data.expires_in * 1000;
       sessionStorage.setItem("session_expires_at", String(expiresAt));
-
-      // Fetch the current user's active organization.
-      const userResponse = await apiRequest<CurrentUserResponse>(
-        `/v1/auth/me?user_id=${encodeURIComponent(response.data.user.id)}`,
-      );
-
-      const activeOrganization = userResponse.data?.active_organization;
-
-      // Clear any previous organization context.
-      sessionStorage.removeItem("active_organization_id");
-      sessionStorage.removeItem("active_organization_name");
-      sessionStorage.removeItem("active_organization_role");
-
-      if (activeOrganization?.id) {
-        sessionStorage.setItem("active_organization_id", activeOrganization.id);
-
-        sessionStorage.setItem(
-          "active_organization_name",
-          activeOrganization.name,
-        );
-
-        sessionStorage.setItem(
-          "active_organization_role",
-          activeOrganization.role,
-        );
-      }
 
       window.dispatchEvent(new Event("session-updated"));
 

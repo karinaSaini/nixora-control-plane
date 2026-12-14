@@ -37,11 +37,11 @@ const workloads = [
 
 export function OverviewWorkloads() {
   return (
-    <Card className="gap-0 overflow-hidden rounded-card bg-card py-0 shadow-none">
-      <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
-        <h2 className="text-sm font-medium text-card-foreground">Workloads</h2>
+    <Card className="gap-0 overflow-hidden rounded-xl border-[#29292F] bg-[#101012] py-0 shadow-none">
+      <div className="flex items-center justify-between border-b border-[#29292F] px-4 py-3.5">
+        <h2 className="text-sm font-medium text-[#F4F4F5]">Workloads</h2>
 
-        <button className="overview-link inline-flex cursor-pointer items-center gap-1 text-xs transition-colors">
+        <button className="inline-flex items-center gap-1 text-xs text-[#B4A0FF] transition-colors hover:text-white cursor-pointer">
           All workloads
           <ArrowRight className="size-3.5" />
         </button>
@@ -51,24 +51,22 @@ export function OverviewWorkloads() {
         {workloads.map((workload) => (
           <div
             key={workload.name}
-            className="flex min-w-0 items-center justify-between gap-2 border-b border-border px-4 py-3 last:border-0"
+            className="flex min-w-0 items-center justify-between gap-2 border-b border-[#29292F]/70 px-4 py-3 last:border-0"
           >
             <div className="min-w-0">
-              <p className="overview-workload-link truncate text-[13px] font-medium">
+              <p className="truncate text-[13px] font-medium text-[#B4A0FF]">
                 {workload.name}
               </p>
 
-              <p className="mt-0.5 truncate text-xs text-muted-foreground">
+              <p className="mt-0.5 truncate text-xs text-[#A1A1AA]">
                 {workload.description}
               </p>
             </div>
 
-            <span className="inline-flex shrink-0 items-center gap-2 text-[11px] text-foreground">
+            <span className="inline-flex shrink-0 items-center gap-2 text-[11px] text-white">
               <span
                 className={`size-1.5 rounded-full ${
-                  workload.archived
-                    ? "overview-status-dot-archived"
-                    : "overview-status-dot-ready"
+                  workload.archived ? "bg-[#85858F]" : "bg-emerald-400"
                 }`}
               />
               {workload.status}
