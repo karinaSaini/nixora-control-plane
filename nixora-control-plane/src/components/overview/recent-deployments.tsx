@@ -59,10 +59,10 @@ function DeploymentStatus({
   status: string;
 }) {
   const styles = {
-    waiting: "text-[#F5A524]",
-    building: "text-[#52A8FF]",
-    success: "text-[#45D483]",
-    failed: "text-[#FF6166]",
+    waiting: "overview-status-waiting",
+    building: "overview-status-building",
+    success: "overview-status-success",
+    failed: "overview-status-failed",
   };
 
   const Icon = {
@@ -84,32 +84,30 @@ function DeploymentStatus({
 
 export function RecentDeployments() {
   return (
-    <Card className="gap-0 overflow-hidden rounded-xl border-[#29292F] bg-[#101012] py-0 shadow-none">
+    <Card className="gap-0 overflow-hidden rounded-card bg-card py-0 shadow-none">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[#29292F] px-4 py-3.5 sm:px-5">
-        <h2 className="text-sm font-medium text-[#F4F4F5]">
+      <div className="flex items-center justify-between border-b border-border px-4 py-3.5 sm:px-5">
+        <h2 className="text-sm font-medium text-card-foreground">
           Recent deployments
         </h2>
 
-        <button className="inline-flex items-center gap-1 text-xs text-[#A78BFA] transition-colors hover:text-white cursor-pointer">
+        <button className="overview-link inline-flex cursor-pointer items-center gap-1 text-xs transition-colors">
           View all
           <ArrowRight className="size-3.5" />
         </button>
       </div>
 
       {/* Deployments Table */}
-
-      {/* Deployments */}
       <CardContent className="p-0">
         {/* Mobile Layout */}
         <div className="sm:hidden">
           {deployments.map((deployment) => (
             <div
               key={deployment.id}
-              className="flex flex-col gap-2.5 border-b border-[#29292F]/70 px-4 py-3.5 last:border-0"
+              className="flex flex-col gap-2.5 border-b border-border px-4 py-3.5 last:border-0"
             >
               <div className="flex items-center justify-between gap-3">
-                <span className="font-mono text-xs text-[#EDEDED]">
+                <span className="font-mono text-xs text-card-foreground">
                   {deployment.id}
                 </span>
 
@@ -120,16 +118,18 @@ export function RecentDeployments() {
               </div>
 
               <div className="flex flex-col gap-1">
-                <span className="text-xs font-medium text-[#B4A0FF]">
+                <span className="overview-workload-link text-xs font-medium">
                   {deployment.workload}
                 </span>
 
-                <span className="text-xs text-[#A1A1A1]">
+                <span className="text-xs text-muted-foreground">
                   {deployment.provider}
                 </span>
               </div>
 
-              <p className="text-[11px] text-[#85858F]">{deployment.date}</p>
+              <p className="text-[11px] text-muted-foreground">
+                {deployment.date}
+              </p>
             </div>
           ))}
         </div>
@@ -138,7 +138,7 @@ export function RecentDeployments() {
         <div className="hidden overflow-x-auto sm:block">
           <table className="w-full min-w-162.5 text-left">
             <thead>
-              <tr className="border-b border-[#29292F] text-[10px] uppercase tracking-wide text-[#A1A1AA]">
+              <tr className="border-b border-border text-[10px] uppercase tracking-wide text-muted-foreground">
                 <th className="px-4 py-2.5 font-normal sm:px-5">Deployment</th>
                 <th className="px-3 py-2.5 font-normal">Workload</th>
                 <th className="px-3 py-2.5 font-normal">Provider / Target</th>
@@ -153,17 +153,19 @@ export function RecentDeployments() {
               {deployments.map((deployment) => (
                 <tr
                   key={deployment.id}
-                  className="border-b border-[#29292F]/70 last:border-0 transition-colors hover:bg-white/2.5"
+                  className="overview-row-hover border-b border-border last:border-0"
                 >
-                  <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs text-[#EDEDED] sm:px-5">
+                  <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs text-card-foreground sm:px-5">
                     {deployment.id}
                   </td>
 
-                  <td className="whitespace-nowrap px-3 py-3.5 text-xs font-medium text-[#B4A0FF]">
-                    {deployment.workload}
+                  <td className="whitespace-nowrap px-3 py-3.5 text-xs font-medium">
+                    <span className="overview-workload-link">
+                      {deployment.workload}
+                    </span>
                   </td>
 
-                  <td className="whitespace-nowrap px-3 py-3.5 text-xs text-[#A1A1A1]">
+                  <td className="whitespace-nowrap px-3 py-3.5 text-xs text-muted-foreground">
                     {deployment.provider}
                   </td>
 
@@ -174,7 +176,7 @@ export function RecentDeployments() {
                     />
                   </td>
 
-                  <td className="whitespace-nowrap px-4 py-3.5 text-right text-xs text-[#A1A1A1] sm:px-5">
+                  <td className="whitespace-nowrap px-4 py-3.5 text-right text-xs text-muted-foreground sm:px-5">
                     {deployment.date}
                   </td>
                 </tr>
