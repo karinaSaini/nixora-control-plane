@@ -4,6 +4,7 @@ import {
   Clock3,
   CircleDashed,
   LoaderCircle,
+  Info,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -18,20 +19,35 @@ type DeploymentStatus =
   | "deploying"
   | "verifying"
   | "success"
-  | "failed";
+  | "failed"
+  | "cancelled";
+
+type SecurityCheckStatus =
+  | "queued"
+  | "running"
+  | "passed"
+  | "warnings"
+  | "blocked"
+  | "unavailable"
+  | "skipped"
+  | "report_only";
 
 type DeploymentStatusBannerProps = {
   status: DeploymentStatus;
+  securityStatus?: SecurityCheckStatus;
   onReviewApproval?: () => void;
   onViewLogs?: () => void;
+  onCreateDeployment?: () => void;
 };
 
 export function DeploymentStatusBanner({
   status,
+  securityStatus,
   onReviewApproval,
   onViewLogs,
+  onCreateDeployment,
 }: DeploymentStatusBannerProps) {
-  const config = {
+  const statusConfig = {
     awaiting_approval: {
       title: "Waiting for production approval",
       description:
@@ -116,10 +132,43 @@ export function DeploymentStatusBanner({
         "This deployment did not complete successfully. Review the deployment events and logs for details.",
       icon: AlertCircle,
       className:
-        "border-[#F0C1C1] bg-[#FFF0F0] text-[#B42323] dark:border-[#753333] dark:bg-[#260D0D] dark:text-[#F07878]",
+        "border-[#C0262D] bg-[#FFECEC] text-[#C0262D] dark:border-[#FF6166] dark:bg-[#240D0E] dark:text-[#FF6166]",
+    },
+
+    cancelled: {
+      title: "Deployment cancelled",
+      description:
+        "No further stages will run. Create a new deployment to try again.",
+      icon: Info,
+      className:
+        "border-[#D4D4D8] bg-[#F2F2F2] text-black dark:border-[#3F3F46] dark:bg-[#1A1A1A] dark:text-white",
     },
   }[status];
 
+  const securityConfig =
+    status === "failed" && securityStatus === "blocked"
+      ? {
+          title:
+            "A credential pattern was found in client files — the artifact was not published",
+          description:
+            "CLIENT_BUNDLE_SECRET_DETECTED. See Security checks below for the findings and suggested steps.",
+          icon: AlertCircle,
+          className:
+            "border-[#C0262D] bg-[#FFECEC] text-[#C0262D] dark:border-[#FF6166] dark:bg-[#240D0E] dark:text-[#FF6166]",
+        }
+      : status === "failed" && securityStatus === "unavailable"
+        ? {
+            title:
+              "The secret scan couldn’t complete — the artifact was not published",
+            description:
+              "CLIENT_BUNDLE_SCAN_UNAVAILABLE. See Security checks below for the findings and suggested steps.",
+            icon: AlertCircle,
+            className:
+              "border-[#C0262D] bg-[#FFECEC] text-[#C0262D] dark:border-[#FF6166] dark:bg-[#240D0E] dark:text-[#FF6166]",
+          }
+        : null;
+
+  const config = securityConfig ?? statusConfig;
   const Icon = config.icon;
 
   return (
@@ -161,6 +210,17 @@ export function DeploymentStatusBanner({
           className="h-10 w-full shrink-0 btn-surface cursor-pointer sm:w-auto"
         >
           View logs
+        </Button>
+      )}
+
+      {status === "cancelled" && (
+        <Button
+          type="button"
+          size="sm"
+          onClick={onCreateDeployment}
+          className="h-11 w-full shrink-0 cursor-pointer sm:w-auto btn-surface"
+        >
+          Create new deployment
         </Button>
       )}
     </div>

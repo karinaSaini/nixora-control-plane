@@ -11,6 +11,7 @@ import {
   Search,
   XCircle,
   CircleDashed,
+  Ban,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -26,7 +27,8 @@ type DeploymentStatus =
   | "deploying"
   | "verifying"
   | "success"
-  | "failed";
+  | "failed"
+  | "cancelled";
 
 type DeploymentHeaderProps = {
   deploymentId: string;
@@ -39,6 +41,7 @@ type DeploymentHeaderProps = {
   target?: string;
   liveUpdatedAt?: string;
   onReviewApproval?: () => void;
+  onCancelDeployment?: () => void;
 };
 
 const statusConfig: Record<
@@ -102,7 +105,14 @@ const statusConfig: Record<
   failed: {
     label: "Failed",
     icon: XCircle,
-    className: "bg-[#260D0D] text-[#F07878]",
+    className:
+      "bg-[#FFECEC] text-[#C0262D] dark:bg-[#240D0E] dark:text-[#FF6166]",
+  },
+  cancelled: {
+    label: "Cancelled",
+    icon: Ban,
+    className:
+      "border-[#D4D4D8] bg-[#F2F2F2] text-[#52525B] dark:border-[#3F3F46] dark:bg-[#1A1A1A] dark:text-[#A1A1AA]",
   },
 };
 
@@ -117,6 +127,7 @@ export function DeploymentHeader({
   target = "Detecting",
   liveUpdatedAt = "09:32:44 UTC",
   onReviewApproval,
+  onCancelDeployment,
 }: DeploymentHeaderProps) {
   const [copiedId, setCopiedId] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
@@ -125,6 +136,7 @@ export function DeploymentHeader({
   const StatusIcon = currentStatus.icon;
 
   const isActive = [
+    "queued",
     "analyzing",
     "planning",
     "building",
@@ -134,7 +146,11 @@ export function DeploymentHeader({
   ].includes(status);
 
   const isSuccess = status === "success";
+  const isFailed = status === "failed";
+  const isCancelled = status === "cancelled";
   const isAwaitingApproval = status === "awaiting_approval";
+
+  const canCancel = isActive && Boolean(onCancelDeployment);
 
   // Preview URL: replace with the actual deployment URL after API integration.
   const deploymentUrl = "https://e41b9d2.storefront-meridian.pages.dev";
@@ -250,18 +266,26 @@ export function DeploymentHeader({
             </span>
           </div>
 
-          {/* Live updates */}
-          <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs text-muted-foreground">
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500/40" />
-              <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
-            </span>
-            <span>Live updates</span>
-            <span aria-hidden="true" className="text-border">
-              ·
-            </span>
-            <span className="tabular-nums">{liveUpdatedAt}</span>
-          </div>
+          {/* Update time */}
+          {isFailed || isCancelled ? (
+            <div className="flex items-center gap-2 pt-0.5 text-xs text-muted-foreground">
+              <span className="size-2 shrink-0 rounded-full bg-muted-foreground/50" />
+              <span>Updated</span>
+              <span className="tabular-nums">{liveUpdatedAt}</span>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs text-muted-foreground">
+              <span className="relative flex size-2">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500/40" />
+                <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+              </span>
+              <span>Live updates</span>
+              <span aria-hidden="true" className="text-border">
+                ·
+              </span>
+              <span className="tabular-nums">{liveUpdatedAt}</span>
+            </div>
+          )}
         </div>
 
         {/* Header actions */}
@@ -285,7 +309,6 @@ export function DeploymentHeader({
 
               <Button
                 variant="outline"
-                size="sm"
                 className="btn-primary h-10 w-full cursor-pointer gap-2 sm:w-auto"
               >
                 <a
@@ -301,6 +324,15 @@ export function DeploymentHeader({
             </>
           )}
 
+          {isFailed && (
+            <Button
+              type="button"
+              className="btn-primary h-11 w-full cursor-pointer"
+            >
+              Create new deployment
+            </Button>
+          )}
+
           {isAwaitingApproval && (
             <Button
               type="button"
@@ -309,6 +341,18 @@ export function DeploymentHeader({
               className="h-11 w-full sm:w-auto btn-primary cursor-pointer"
             >
               Review approval
+            </Button>
+          )}
+
+          {canCancel && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancelDeployment}
+              size="sm"
+              className="h-11 w-full  min-w-40 cursor-pointer gap-2 btn-surface sm:w-auto"
+            >
+              Cancel deployment
             </Button>
           )}
         </div>

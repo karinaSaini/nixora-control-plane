@@ -16,7 +16,8 @@ type DeploymentStatus =
   | "deploying"
   | "verifying"
   | "success"
-  | "failed";
+  | "failed"
+  | "cancelled";
 
 type DeploymentSiteUrlProps = {
   url?: string;

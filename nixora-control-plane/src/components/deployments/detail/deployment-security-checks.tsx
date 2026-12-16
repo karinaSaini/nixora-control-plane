@@ -11,6 +11,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Ban,
+  Copy,
   type LucideIcon,
 } from "lucide-react";
 
@@ -34,6 +35,7 @@ export type SecurityCheckStatus =
 
 type DeploymentSecurityChecksProps = {
   status: SecurityCheckStatus;
+  isDeploymentFailed?: boolean;
 };
 
 type SecurityCheckConfig = {
@@ -55,6 +57,8 @@ const scanDetails = {
   scanner: "client-bundle-secrets-v1 · allowlist-2026-11-30",
   scanned: "1,284 files · 18.6 MB (37 files · 41.2 MB skipped)",
 };
+
+const unavailableErrorCode = "CLIENT_BUNDLE_SCAN_UNAVAILABLE";
 
 // ============================================================
 // 3. SECURITY FINDINGS DATA
@@ -191,7 +195,7 @@ function FindingCard({ finding }: { finding: Finding }) {
       </div>
 
       {/* Finding description */}
-      <p className="break-words text-xs leading-relaxed text-muted-foreground">
+      <p className="wrap-break-word text-xs leading-relaxed text-muted-foreground">
         {finding.description}
       </p>
 
@@ -222,7 +226,7 @@ function Remediation() {
               {index + 1}
             </span>
 
-            <span className="min-w-0 break-words text-sm leading-relaxed text-foreground">
+            <span className="min-w-0 wrap-break-word text-sm leading-relaxed text-foreground">
               {step}
             </span>
           </li>
@@ -302,7 +306,7 @@ function ScanDetails({
 
 function ExceptionNote() {
   return (
-    <p className="break-words text-xs leading-relaxed text-muted-foreground">
+    <p className="wrap-break-word text-xs leading-relaxed text-muted-foreground">
       Exceptions are managed in the audited server allowlist — there’s no
       dismiss action here.
     </p>
@@ -345,7 +349,7 @@ function ScanMetrics({
         Low
       </span>
 
-      <span className="break-words text-xs text-muted-foreground">
+      <span className="wrap-break-word text-xs text-muted-foreground">
         1,284 files scanned · 37 skipped
       </span>
     </div>
@@ -359,10 +363,6 @@ function ScanMetrics({
 // ============================================================
 
 const statusConfig: Record<SecurityCheckStatus, SecurityCheckConfig> = {
-  // ----------------------------------------------------------
-  // STATE 1: QUEUED
-  // ----------------------------------------------------------
-
   queued: {
     label: "Queued",
     icon: CircleDashed,
@@ -374,10 +374,6 @@ const statusConfig: Record<SecurityCheckStatus, SecurityCheckConfig> = {
     scanned: scanDetails.scanned,
   },
 
-  // ----------------------------------------------------------
-  // STATE 2: RUNNING
-  // ----------------------------------------------------------
-
   running: {
     label: "Running",
     icon: LoaderCircle,
@@ -388,12 +384,6 @@ const statusConfig: Record<SecurityCheckStatus, SecurityCheckConfig> = {
     truncated: "—",
     scanned: scanDetails.scanned,
   },
-
-  // ----------------------------------------------------------
-  // STATE 3: PASSED
-  // ----------------------------------------------------------
-
-  // STATE 3: PASSED
 
   passed: {
     label: "Passed",
@@ -408,12 +398,6 @@ const statusConfig: Record<SecurityCheckStatus, SecurityCheckConfig> = {
     scanned: scanDetails.scanned,
   },
 
-  // ----------------------------------------------------------
-  // STATE 4: WARNINGS
-  // ----------------------------------------------------------
-
-  // STATE 4: WARNINGS
-
   warnings: {
     label: "Warnings",
     icon: AlertTriangle,
@@ -426,12 +410,6 @@ const statusConfig: Record<SecurityCheckStatus, SecurityCheckConfig> = {
     truncated: "no",
     scanned: scanDetails.scanned,
   },
-
-  // ----------------------------------------------------------
-  // STATE 5: REPORT-ONLY WARNING
-  // ----------------------------------------------------------
-
-  // STATE 5: REPORT-ONLY WARNING
 
   report_only: {
     label: "Report-only warning",
@@ -446,10 +424,6 @@ const statusConfig: Record<SecurityCheckStatus, SecurityCheckConfig> = {
     scanned: scanDetails.scanned,
   },
 
-  // ----------------------------------------------------------
-  // STATE 6: BLOCKED
-  // ----------------------------------------------------------
-
   blocked: {
     label: "Blocked",
     icon: ShieldAlert,
@@ -462,10 +436,6 @@ const statusConfig: Record<SecurityCheckStatus, SecurityCheckConfig> = {
     scanned: scanDetails.scanned,
   },
 
-  // ----------------------------------------------------------
-  // STATE 7: UNAVAILABLE
-  // ----------------------------------------------------------
-
   unavailable: {
     label: "Unavailable",
     icon: CircleDashed,
@@ -477,10 +447,6 @@ const statusConfig: Record<SecurityCheckStatus, SecurityCheckConfig> = {
     truncated: "—",
     scanned: scanDetails.scanned,
   },
-
-  // ----------------------------------------------------------
-  // STATE 8: SKIPPED
-  // ----------------------------------------------------------
 
   skipped: {
     label: "Skipped",
@@ -501,6 +467,7 @@ const statusConfig: Record<SecurityCheckStatus, SecurityCheckConfig> = {
 
 export function DeploymentSecurityChecks({
   status,
+  isDeploymentFailed = false,
 }: DeploymentSecurityChecksProps) {
   // Get the configuration for the current status.
   const config = statusConfig[status];
@@ -517,7 +484,18 @@ export function DeploymentSecurityChecks({
   const isWarnings = status === "warnings";
   const isReportOnly = status === "report_only";
   const isBlocked = status === "blocked";
+  const isUnavailable = status === "unavailable";
   const isSkipped = status === "skipped";
+
+  // ----------------------------------------------------------
+  // New UI states
+  // ----------------------------------------------------------
+
+  const [copied, setCopied] = useState(false);
+  const [supportDetailsOpen, setSupportDetailsOpen] = useState(false);
+
+  // Extra information appears ONLY when deployment has failed.
+  const showFailureExtras = isDeploymentFailed && (isUnavailable || isBlocked);
 
   // ----------------------------------------------------------
   // Findings visibility
@@ -543,13 +521,8 @@ export function DeploymentSecurityChecks({
         isBlocked ? "border-destructive/50" : "border-border"
       }`}
     >
-      {/* ------------------------------------------------------
-          HEADER
-      ------------------------------------------------------ */}
-
       <CardHeader className="space-y-2 px-4 py-3.5 sm:px-5 sm:py-4">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-          {/* Card title */}
           <div className="flex min-w-0 items-center gap-2.5">
             <ShieldCheck className="size-4 shrink-0 text-foreground" />
 
@@ -558,7 +531,6 @@ export function DeploymentSecurityChecks({
             </CardTitle>
           </div>
 
-          {/* Current status badge */}
           <Badge
             variant="outline"
             className={`shrink-0 gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${config.badge}`}
@@ -571,29 +543,102 @@ export function DeploymentSecurityChecks({
           </Badge>
         </div>
 
-        {/* Scanner subtitle */}
-        <p className="break-words text-xs leading-relaxed text-muted-foreground">
+        <p className="wrap-break-word text-xs leading-relaxed text-muted-foreground">
           Client-bundle secret scan · client-bundle-secrets-v1
         </p>
       </CardHeader>
 
-      {/* ------------------------------------------------------
-          MAIN CONTENT
-      ------------------------------------------------------ */}
-
       <CardContent className="min-w-0 space-y-4 p-4 sm:p-5">
-        {/* ----------------------------------------------------
-            CURRENT STATUS MESSAGE
-        ---------------------------------------------------- */}
-
-        <p className="break-words text-sm leading-relaxed text-foreground">
+        <p className="wrap-break-word text-sm leading-relaxed text-foreground">
           {config.message}
         </p>
 
-        {/* ----------------------------------------------------
-            STATE 2: RUNNING
-            Loading indicators
-        ---------------------------------------------------- */}
+        {/* NEW: Only for failed deployments */}
+        {showFailureExtras && (
+          <div className="min-w-0 space-y-3">
+            {isUnavailable && (
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <code className="min-w-0 break-all rounded-md border border-border bg-muted px-2.5 py-1.5 font-mono text-xs text-foreground">
+                  {unavailableErrorCode}
+                </code>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(unavailableErrorCode);
+                      setCopied(true);
+                    } catch {
+                      setCopied(false);
+                    }
+                  }}
+                  className="h-8 shrink-0 gap-1.5 text-xs"
+                >
+                  <Copy className="size-3.5" />
+                  {copied ? "Copied" : "Copy code"}
+                </Button>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge
+                variant="outline"
+                className="rounded-full border-[#7D57EF]/20 bg-[#7D57EF]/5 text-[#7D57EF] dark:text-[#A78BFA]"
+              >
+                Guided only
+              </Badge>
+            </div>
+
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {isUnavailable
+                ? "Not retryable. Create a new deployment after reducing the output."
+                : "Not retryable. Remove the detected credential and create a new deployment."}
+            </p>
+          </div>
+        )}
+
+        {/* NEW: Support details only for failed deployments */}
+        {showFailureExtras && (
+          <div className="overflow-hidden rounded-lg border border-border">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setSupportDetailsOpen((current) => !current)}
+              aria-expanded={supportDetailsOpen}
+              className="flex h-auto min-h-11 w-full items-center justify-between gap-3 rounded-none px-3.5 py-3 text-left hover:bg-muted/50 sm:px-4"
+            >
+              <span className="text-xs font-medium text-[#7D57EF] dark:text-[#A78BFA]">
+                Support details · request and trace IDs
+              </span>
+
+              {supportDetailsOpen ? (
+                <ChevronUp className="size-4 shrink-0 text-muted-foreground" />
+              ) : (
+                <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+              )}
+            </Button>
+
+            {supportDetailsOpen && (
+              <div className="space-y-3 border-t border-border px-3.5 py-3.5 sm:px-4">
+                <div className="flex flex-wrap justify-between gap-2">
+                  <span className="text-xs text-muted-foreground">
+                    Request ID
+                  </span>
+                  <span className="font-mono text-xs text-foreground">—</span>
+                </div>
+
+                <div className="flex flex-wrap justify-between gap-2">
+                  <span className="text-xs text-muted-foreground">
+                    Trace ID
+                  </span>
+                  <span className="font-mono text-xs text-foreground">—</span>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {isRunning && (
           <div className="w-full min-w-0 space-y-3 py-1">
@@ -602,29 +647,15 @@ export function DeploymentSecurityChecks({
           </div>
         )}
 
-        {/* ----------------------------------------------------
-            STATES 3, 4, 5, 6:
-            PASSED, WARNINGS, REPORT-ONLY, BLOCKED
-            Scan metrics
-        ---------------------------------------------------- */}
-
         {(isPassed || showFindings) && (
           <ScanMetrics high={high} medium={medium} low={low} />
         )}
 
-        {/* ----------------------------------------------------
-            STATES 4, 5, 6:
-            WARNINGS, REPORT-ONLY, BLOCKED
-            Security findings and remediation
-        ---------------------------------------------------- */}
-
         {showFindings && (
           <div className="min-w-0 space-y-4">
-            {/* Report-only has its own finding */}
             {isReportOnly ? (
               <FindingCard finding={reportOnlyFinding} />
             ) : (
-              /* Warnings and Blocked use shared findings */
               (isBlocked ? findings.slice(0, 2) : findings.slice(1)).map(
                 (finding) => (
                   <FindingCard key={finding.name} finding={finding} />
@@ -636,17 +667,7 @@ export function DeploymentSecurityChecks({
           </div>
         )}
 
-        {/* ----------------------------------------------------
-            EXCEPTION NOTE
-            Hidden for Queued and Skipped
-        ---------------------------------------------------- */}
-
         {!isQueued && !isSkipped && <ExceptionNote />}
-
-        {/* ----------------------------------------------------
-            SCAN DETAILS
-            Available for all 8 states
-        ---------------------------------------------------- */}
 
         <ScanDetails
           policy={config.policy}

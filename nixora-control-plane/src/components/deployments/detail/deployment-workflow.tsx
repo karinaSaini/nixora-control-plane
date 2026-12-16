@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  AlertCircle,
   ArrowRight,
   CheckCircle2,
   CircleDashed,
@@ -9,7 +10,6 @@ import {
   ChevronUp,
   Clock3,
   LoaderCircle,
-  XCircle,
 } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -25,10 +25,12 @@ type DeploymentStatus =
   | "deploying"
   | "verifying"
   | "success"
-  | "failed";
+  | "failed"
+  | "cancelled";
 
 type DeploymentWorkflowProps = {
   status: DeploymentStatus;
+  failedStage?: string;
 };
 
 type Stage = {
@@ -111,7 +113,10 @@ const stages: Stage[] = [
   },
 ];
 
-const activeStageIndex: Record<DeploymentStatus, number> = {
+const activeStageIndex: Record<
+  Exclude<DeploymentStatus, "failed" | "cancelled">,
+  number
+> = {
   awaiting_approval: 0,
   queued: 1,
   analyzing: 2,
@@ -121,13 +126,28 @@ const activeStageIndex: Record<DeploymentStatus, number> = {
   deploying: 6,
   verifying: 7,
   success: 8,
-  failed: 0,
 };
 
-export function DeploymentWorkflow({ status }: DeploymentWorkflowProps) {
+// Screenshot ke according first four stages completed hain.
+const cancelledCompletedStageCount = 4;
+
+export function DeploymentWorkflow({
+  status,
+  failedStage,
+}: DeploymentWorkflowProps) {
   const [expandedStages, setExpandedStages] = useState<string[]>([]);
 
-  const currentIndex = activeStageIndex[status];
+  const failedIndex =
+    status === "failed"
+      ? stages.findIndex((stage) => stage.id === failedStage)
+      : -1;
+
+  const currentIndex =
+    status === "failed"
+      ? failedIndex
+      : status === "cancelled"
+        ? -1
+        : activeStageIndex[status];
 
   const toggleStage = (id: string) => {
     setExpandedStages((current) =>
@@ -150,10 +170,27 @@ export function DeploymentWorkflow({ status }: DeploymentWorkflowProps) {
         {/* Workflow stages */}
         <div className="w-full min-w-0">
           {stages.map((stage, index) => {
-            const isCompleted = index < currentIndex;
-            const isCurrent = index === currentIndex && status !== "success";
-            const isFailed = status === "failed" && index === currentIndex;
+            const isCancelled = status === "cancelled";
+
+            const isFailed = status === "failed" && index === failedIndex;
+
+            const isNotRun =
+              isCancelled && index >= cancelledCompletedStageCount;
+
+            const isCompleted = isCancelled
+              ? index < cancelledCompletedStageCount
+              : status === "failed"
+                ? index < failedIndex
+                : index < currentIndex;
+
+            const isCurrent =
+              status !== "failed" &&
+              status !== "cancelled" &&
+              index === currentIndex &&
+              status !== "success";
+
             const isQueued = status === "queued" && index === 1;
+
             const isExpanded = expandedStages.includes(stage.id);
 
             let description = stage.description;
@@ -167,9 +204,15 @@ export function DeploymentWorkflow({ status }: DeploymentWorkflowProps) {
             } else if (index === 1 && status === "queued") {
               description =
                 "Accepted and waiting for an available deployment worker. No stage is active yet.";
+            } else if (isCancelled && isNotRun) {
+              description =
+                "This stage was not started because the deployment was cancelled.";
+            } else if (isFailed) {
+              description =
+                "This stage failed. Review the failure details above.";
             }
 
-            const showDetails = isCompleted || isCurrent;
+            const showDetails = isCompleted || isCurrent || isFailed;
 
             return (
               <div
@@ -181,7 +224,7 @@ export function DeploymentWorkflow({ status }: DeploymentWorkflowProps) {
                   <div className="flex min-w-0 flex-1 items-start gap-3">
                     <div className="mt-0.5 shrink-0">
                       {isFailed ? (
-                        <XCircle className="size-4.25 text-[#B42323] dark:text-[#F07878]" />
+                        <AlertCircle className="size-4.25 text-red-600 dark:text-red-400" />
                       ) : isCompleted ? (
                         <CheckCircle2 className="size-4.25 text-[#16794A] dark:text-[#45D483]" />
                       ) : isCurrent && status === "awaiting_approval" ? (
@@ -201,7 +244,7 @@ export function DeploymentWorkflow({ status }: DeploymentWorkflowProps) {
                         <p
                           className={`min-w-0 text-[13px] font-medium leading-snug ${
                             isFailed
-                              ? "text-[#B42323] dark:text-[#F07878]"
+                              ? "text-red-600 dark:text-red-400"
                               : isCompleted || isCurrent
                                 ? "text-card-foreground"
                                 : "text-muted-foreground"
@@ -216,6 +259,12 @@ export function DeploymentWorkflow({ status }: DeploymentWorkflowProps) {
                           </code>
                         )}
 
+                        {isFailed && (
+                          <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-[10px] font-medium text-red-600 dark:text-red-400">
+                            Failed
+                          </span>
+                        )}
+
                         {isCurrent && status !== "awaiting_approval" && (
                           <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
                             attempt 1
@@ -225,9 +274,7 @@ export function DeploymentWorkflow({ status }: DeploymentWorkflowProps) {
 
                       {/* Description */}
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                        {isFailed
-                          ? "Deployment failed at this stage."
-                          : description}
+                        {description}
                       </p>
 
                       {/* Stage details */}
@@ -250,7 +297,7 @@ export function DeploymentWorkflow({ status }: DeploymentWorkflowProps) {
                       )}
 
                       {/* Expanded content */}
-                      {isExpanded && (
+                      {isExpanded && showDetails && (
                         <div className="mt-2 rounded-md border border-border bg-muted/50 p-3">
                           <p className="text-xs leading-relaxed text-muted-foreground">
                             {stage.detail}
@@ -260,10 +307,14 @@ export function DeploymentWorkflow({ status }: DeploymentWorkflowProps) {
                     </div>
                   </div>
 
-                  {/* Timestamp */}
+                  {/* Timestamp / stage status */}
                   <div className="flex shrink-0 items-center justify-end pl-7 sm:pl-0 sm:pt-0.5">
                     <span className="inline-flex flex-wrap items-center justify-end gap-1 font-mono text-[10px] leading-relaxed text-muted-foreground sm:text-[11px]">
-                      {status === "awaiting_approval" && index === 0 ? (
+                      {isFailed ? (
+                        "Failed"
+                      ) : isNotRun ? (
+                        "Not run"
+                      ) : status === "awaiting_approval" && index === 0 ? (
                         "Due 10:28 UTC"
                       ) : isCompleted ? (
                         index === 0 ? (
