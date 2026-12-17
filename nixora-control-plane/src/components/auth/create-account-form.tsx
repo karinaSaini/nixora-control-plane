@@ -12,7 +12,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
-type SignupPath = "organization" | "invitation";
+import { ReferralSignup } from "@/components/auth/referral/referral-signup";
+
+type SignupPath = "organization" | "invitation" | "referral";
 
 interface SignupResponse {
   data: {
@@ -47,24 +49,28 @@ export function CreateAccountForm() {
   const invitationTokenFromUrl =
     searchParams.get("token") ?? searchParams.get("invitation_token") ?? "";
 
+  const [referralCodeFromUrl] = useState(
+    () => searchParams.get("referral_code") ?? "",
+  );
   const [signupPath, setSignupPath] = useState<SignupPath>(
     searchParams.get("flow") === "invitation" || Boolean(invitationTokenFromUrl)
       ? "invitation"
-      : "organization",
+      : referralCodeFromUrl
+        ? "referral"
+        : "organization",
   );
 
   const [invitationToken, setInvitationToken] = useState(
     invitationTokenFromUrl,
   );
-  const [hasInvitationTokenFromUrl] = useState(
-    Boolean(invitationTokenFromUrl),
-  );
+
+  const [hasInvitationTokenFromUrl] = useState(Boolean(invitationTokenFromUrl));
 
   useEffect(() => {
-    if (!invitationTokenFromUrl) return;
+    if (!invitationTokenFromUrl && !referralCodeFromUrl) return;
 
     window.history.replaceState(null, "", "/create-account");
-  }, [invitationTokenFromUrl]);
+  }, [invitationTokenFromUrl, referralCodeFromUrl]);
 
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -76,9 +82,16 @@ export function CreateAccountForm() {
     if (isSubmitting) return;
 
     setError("");
-    setIsSubmitting(true);
 
     const formData = new FormData(event.currentTarget);
+
+    // Referral API integration will be added separately.
+    if (signupPath === "referral") {
+      setError("Referral signup API integration is not connected yet.");
+      return;
+    }
+
+    setIsSubmitting(true);
 
     const requestBody = {
       email: String(formData.get("email") ?? "").trim(),
@@ -253,7 +266,7 @@ export function CreateAccountForm() {
 
           {/* Signup path */}
           <div className="mt-8">
-            <div className="grid grid-cols-2 rounded-lg border border-border bg-background p-1">
+            <div className="grid grid-cols-3 rounded-lg border border-border bg-background p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -261,7 +274,7 @@ export function CreateAccountForm() {
                   setError("");
                 }}
                 aria-pressed={signupPath === "organization"}
-                className={`rounded-md px-2 py-2.5 text-xs font-medium transition-colors sm:text-sm ${
+                className={`rounded-md px-1.5 py-2.5 text-xs font-medium transition-colors sm:px-2 sm:text-sm ${
                   signupPath === "organization"
                     ? "bg-accent text-accent-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -277,7 +290,7 @@ export function CreateAccountForm() {
                   setError("");
                 }}
                 aria-pressed={signupPath === "invitation"}
-                className={`rounded-md px-2 py-2.5 text-xs font-medium transition-colors sm:text-sm ${
+                className={`rounded-md px-1.5 py-2.5 text-xs font-medium transition-colors sm:px-2 sm:text-sm ${
                   signupPath === "invitation"
                     ? "bg-accent text-accent-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -285,11 +298,27 @@ export function CreateAccountForm() {
               >
                 Use invitation
               </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSignupPath("referral");
+                  setError("");
+                }}
+                aria-pressed={signupPath === "referral"}
+                className={`rounded-md px-1.5 py-2.5 text-xs font-medium transition-colors sm:px-2 sm:text-sm ${
+                  signupPath === "referral"
+                    ? "bg-accent text-accent-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Use referral
+              </button>
             </div>
           </div>
 
           {/* Organization fields */}
-          {signupPath === "organization" && (
+          {(signupPath === "organization" || signupPath === "referral") && (
             <div className="mt-6 space-y-5">
               <div className="space-y-2">
                 <Label
@@ -365,6 +394,14 @@ export function CreateAccountForm() {
             </div>
           )}
 
+          {/* Referral field */}
+          {signupPath === "referral" && (
+            <ReferralSignup
+              initialReferralCode={referralCodeFromUrl}
+              isReferralLinkInvalid={false}
+            />
+          )}
+
           {/* Terms */}
           <label className="mt-6 flex cursor-pointer items-start gap-2.5 text-xs leading-5 text-foreground">
             <input
@@ -413,7 +450,9 @@ export function CreateAccountForm() {
               ? "Creating account..."
               : signupPath === "organization"
                 ? "Create account"
-                : "Create invited account"}
+                : signupPath === "invitation"
+                  ? "Create invited account"
+                  : "Create account"}
           </Button>
 
           {signupPath === "invitation" && (

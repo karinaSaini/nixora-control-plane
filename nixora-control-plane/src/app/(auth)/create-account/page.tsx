@@ -11,7 +11,7 @@ export default function CreateAccountPage() {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,rgba(125,87,239,0.035),transparent_65%)] dark:bg-[radial-gradient(ellipse_at_50%_35%,rgba(125,87,239,0.045),transparent_65%)]"
       />
 
-      <div className="relative z-10 mx-auto w-full max-w-140">
+      <div className="relative z-10 mx-auto w-full max-w-160">
         {/* Mobile Brand */}
         <div className="mb-10 flex items-center lg:hidden">
           <Image

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Clock3 } from "lucide-react";
 
@@ -11,6 +12,7 @@ import {
   DeploymentWorkload,
   type WorkloadDetails,
 } from "@/components/deployments/deployment-workload";
+import { DeploymentServiceError } from "@/components/deployments/deployment-service-error";
 
 import {
   DeploymentSource,
@@ -22,6 +24,12 @@ import {
 import { DeploymentOptions } from "@/components/deployments/deployment-options";
 
 export default function NewDeploymentPage() {
+  const router = useRouter();
+
+  // Temporary UI preview.
+  // Replace with the actual API 503 error state during integration.
+  const [isServiceUnavailable] = useState(true);
+
   // Selected workload data.
   // Replace this static preview data with the workload API response later.
   const workload: WorkloadDetails = {
@@ -116,6 +124,9 @@ export default function NewDeploymentPage() {
             </p>
           </header>
 
+          {/* Service unavailable error */}
+          {isServiceUnavailable && <DeploymentServiceError />}
+
           {/* Main layout */}
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_350px] lg:gap-5">
             {/* Left column */}
@@ -164,11 +175,15 @@ export default function NewDeploymentPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    console.log("Deployment API integration pending");
+                    if (!sourceReady) return;
+
+                    router.push("/deployments/new/pre-flight");
                   }}
-                  className="btn-primary flex h-11 cursor-pointer items-center justify-center px-4 py-2 text-sm font-medium"
+                  className="btn-primary flex h-10 cursor-pointer items-center justify-center px-4 py-2 text-sm font-medium"
                 >
-                  Create deployment
+                  {isServiceUnavailable
+                    ? "Run pre-flight checks"
+                    : "Create deployment"}
                 </button>
 
                 <Link

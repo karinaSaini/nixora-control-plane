@@ -15,6 +15,7 @@ import {
   Sun,
   Moon,
   Monitor,
+  Gift,
 } from "lucide-react";
 
 import { useTheme, type Theme } from "@/components/providers/theme-provider";
@@ -126,6 +127,14 @@ export function ProfileMenu({ children, onPreferences }: ProfileMenuProps) {
           >
             <Settings size={17} className="text-[#92929D]" />
             <span>Account settings</span>
+            <ChevronRight size={14} className="ml-auto text-[#71717A]" />
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => router.push("/referrals")}
+            className="cursor-pointer gap-3 rounded-lg px-2 py-2.5 focus:bg-[#F0F0F4] focus:text-[#18181B] dark:focus:bg-[#29292F] dark:focus:text-white"
+          >
+            <Gift size={17} className="text-[#92929D]" />
+            <span>Refer</span>
             <ChevronRight size={14} className="ml-auto text-[#71717A]" />
           </DropdownMenuItem>
         </DropdownMenuGroup>
