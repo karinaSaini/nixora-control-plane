@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { Mail, CircleCheck, Clock, AlertTriangle } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Mail, CircleCheck, Clock, AlertTriangle, Ban } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -11,55 +12,58 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { ReferralBanner } from "@/components/referrals/referral-banner";
+import {
+  getReferralInvitations,
+  type ReferralInvitation,
+} from "@/lib/referrals";
 
-const invitations = [
-  {
-    email: "s•••@acme.io",
-    sent: "Dec 9, 2026",
-    status: "Requested",
-  },
-  {
-    email: "j•••@northwind.dev",
-    sent: "Dec 4, 2026",
-    status: "Signed up",
-  },
-  {
-    email: "p•••@contoso.io",
-    sent: "Nov 12, 2026",
-    status: "Expired",
-  },
-  {
-    email: "m•••@fabrikam.co",
-    sent: "Nov 10, 2026",
-    status: "Not sent",
-  },
-] as const;
+type SentInvitationsProps = {
+  refreshKey: number;
+};
 
-function StatusBadge({ status }: { status: string }) {
-  const styles = {
-    Requested: {
-      icon: Mail,
-      color: "text-muted-foreground",
-      bg: "bg-muted",
-    },
-    "Signed up": {
-      icon: CircleCheck,
-      color: "text-green-500",
-      bg: "bg-green-500/10",
-    },
-    Expired: {
-      icon: Clock,
-      color: "text-muted-foreground",
-      bg: "bg-muted",
-    },
-    "Not sent": {
-      icon: AlertTriangle,
-      color: "text-amber-500",
-      bg: "bg-amber-500/10",
-    },
-  };
+const PAGE_SIZE = 25;
 
-  const config = styles[status as keyof typeof styles];
+const statusConfig = {
+  pending_delivery: {
+    label: "Pending",
+    icon: Clock,
+    color: "text-muted-foreground",
+    bg: "bg-muted",
+  },
+  sent: {
+    label: "Sent",
+    icon: Mail,
+    color: "text-[#A78BFA]",
+    bg: "bg-[#A78BFA]/10",
+  },
+  delivery_failed: {
+    label: "Not sent",
+    icon: AlertTriangle,
+    color: "text-amber-500",
+    bg: "bg-amber-500/10",
+  },
+  accepted: {
+    label: "Signed up",
+    icon: CircleCheck,
+    color: "text-green-500",
+    bg: "bg-green-500/10",
+  },
+  expired: {
+    label: "Expired",
+    icon: Clock,
+    color: "text-muted-foreground",
+    bg: "bg-muted",
+  },
+  revoked: {
+    label: "Revoked",
+    icon: Ban,
+    color: "text-muted-foreground",
+    bg: "bg-muted",
+  },
+} as const;
+
+function StatusBadge({ status }: { status: ReferralInvitation["status"] }) {
+  const config = statusConfig[status];
   const Icon = config.icon;
 
   return (
@@ -67,16 +71,31 @@ function StatusBadge({ status }: { status: string }) {
       className={`inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${config.color} ${config.bg}`}
     >
       <Icon size={13} />
-      {status}
+      {config.label}
     </span>
   );
+}
+
+function formatInvitationDate(invitation: ReferralInvitation) {
+  const dateValue = invitation.sent_at ?? invitation.created_at;
+  const date = new Date(dateValue);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(date);
 }
 
 function InvitationTableHeader() {
   return (
     <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-6 border-b border-border bg-muted px-5 py-3 sm:grid">
       <span className="text-xs font-medium text-muted-foreground">Email</span>
-      <span className="text-xs font-medium text-muted-foreground">Sent</span>
+      <span className="text-xs font-medium text-muted-foreground">Date</span>
       <span className="text-xs font-medium text-muted-foreground">Status</span>
     </div>
   );
@@ -93,7 +112,6 @@ function InvitationSkeleton() {
             key={item}
             className="grid grid-cols-1 gap-4 px-4 py-5 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-6 sm:px-5"
           >
-            {/* Email */}
             <div className="flex items-center justify-between gap-4 sm:block">
               <span className="text-xs font-medium text-muted-foreground sm:hidden">
                 Email
@@ -101,15 +119,13 @@ function InvitationSkeleton() {
               <Skeleton className="h-4 w-[65%] max-w-64 sm:w-[75%]" />
             </div>
 
-            {/* Sent */}
             <div className="flex items-center justify-between gap-4 sm:block">
               <span className="text-xs font-medium text-muted-foreground sm:hidden">
-                Sent
+                Date
               </span>
               <Skeleton className="h-4 w-28 max-w-[65%]" />
             </div>
 
-            {/* Status */}
             <div className="flex items-center justify-between gap-4 sm:block">
               <span className="text-xs font-medium text-muted-foreground sm:hidden">
                 Status
@@ -123,21 +139,98 @@ function InvitationSkeleton() {
   );
 }
 
-export default function SentInvitations() {
-  const [showInvitations, setShowInvitations] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [hasError, setHasError] = useState(false);
+export default function SentInvitations({ refreshKey }: SentInvitationsProps) {
+  const [invitations, setInvitations] = useState<ReferralInvitation[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
 
-  const handleRetry = async () => {
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [hasError, setHasError] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
+
+  const loadInvitations = useCallback(async () => {
+    try {
+      const result = await getReferralInvitations({
+        limit: PAGE_SIZE,
+      });
+
+      setInvitations(result.items);
+      setNextCursor(result.pagination.next_cursor);
+      setHasMore(result.pagination.has_more);
+      setHasError(false);
+      setLoadMoreError(false);
+    } catch (error) {
+      console.error("Failed to load referral invitations:", error);
+      setHasError(true);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const handleRetry = useCallback(() => {
     setIsLoading(true);
     setHasError(false);
+    void loadInvitations();
+  }, [loadInvitations]);
 
-    // Temporary loading simulation
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+  useEffect(() => {
+    let cancelled = false;
 
-    setIsLoading(false);
-    setHasError(false);
-  };
+    async function fetchInvitations() {
+      try {
+        const result = await getReferralInvitations({
+          limit: PAGE_SIZE,
+        });
+
+        if (cancelled) return;
+
+        setInvitations(result.items);
+        setNextCursor(result.pagination.next_cursor);
+        setHasMore(result.pagination.has_more);
+        setHasError(false);
+        setLoadMoreError(false);
+      } catch (error) {
+        if (cancelled) return;
+
+        console.error("Failed to load referral invitations:", error);
+        setHasError(true);
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    void fetchInvitations();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshKey]);
+
+  const handleLoadMore = useCallback(async () => {
+    if (!nextCursor || isLoadingMore) return;
+
+    setIsLoadingMore(true);
+    setLoadMoreError(false);
+
+    try {
+      const result = await getReferralInvitations({
+        limit: PAGE_SIZE,
+        cursor: nextCursor,
+      });
+
+      setInvitations((current) => [...current, ...result.items]);
+      setNextCursor(result.pagination.next_cursor);
+      setHasMore(result.pagination.has_more);
+    } catch (error) {
+      console.error("Failed to load more referral invitations:", error);
+      setLoadMoreError(true);
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [nextCursor, isLoadingMore]);
 
   return (
     <div className="min-w-0 w-full">
@@ -165,47 +258,45 @@ export default function SentInvitations() {
             <ReferralBanner
               variant="load-error"
               title="We couldn’t load your invitations"
-              description="Your referral code and the invite form still work."
+              description="Your referral code and invite form are still available."
               onRetry={handleRetry}
               className="mx-4 my-4 border-[#D9D9D9] bg-[#F2F2F2] text-[#171717] dark:border-[#333333] dark:bg-[#1A1A1A] dark:text-[#F2F2F2] [&_p]:text-inherit! sm:mx-5"
             />
-          ) : showInvitations ? (
+          ) : invitations.length > 0 ? (
             <>
-              {/* Actual Invitations Header */}
               <InvitationTableHeader />
 
-              {/* Invitation Rows */}
               <div className="divide-y divide-border">
                 {invitations.map((invitation) => (
                   <div
-                    key={invitation.email}
+                    key={invitation.id}
                     className="grid grid-cols-1 gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-6 sm:px-5"
                   >
-                    {/* Email */}
                     <div className="flex min-w-0 items-center justify-between gap-4 sm:block">
                       <span className="shrink-0 text-xs font-medium text-muted-foreground sm:hidden">
                         Email
                       </span>
+
                       <span className="min-w-0 truncate text-right text-sm text-foreground sm:text-left">
                         {invitation.email}
                       </span>
                     </div>
 
-                    {/* Sent */}
                     <div className="flex items-center justify-between gap-4 sm:block">
                       <span className="shrink-0 text-xs font-medium text-muted-foreground sm:hidden">
-                        Sent
+                        Date
                       </span>
+
                       <span className="text-right text-sm text-muted-foreground sm:text-left">
-                        {invitation.sent}
+                        {formatInvitationDate(invitation)}
                       </span>
                     </div>
 
-                    {/* Status */}
                     <div className="flex items-center justify-between gap-4 sm:block">
                       <span className="shrink-0 text-xs font-medium text-muted-foreground sm:hidden">
                         Status
                       </span>
+
                       <StatusBadge status={invitation.status} />
                     </div>
                   </div>
@@ -227,53 +318,47 @@ export default function SentInvitations() {
               </p>
             </div>
           )}
+
+          {!isLoading && !hasError && loadMoreError && (
+            <ReferralBanner
+              variant="load-error"
+              title="Couldn’t load more invitations"
+              description="Please try loading the next page again."
+              onRetry={handleLoadMore}
+              className="mx-4 my-4 sm:mx-5"
+            />
+          )}
+
+          {!isLoading && !hasError && hasMore && (
+            <div className="flex justify-center border-t border-border px-4 py-4">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleLoadMore}
+                disabled={isLoadingMore}
+                className="h-9 px-4 text-xs cursor-pointer"
+              >
+                {isLoadingMore ? (
+                  <>
+                    <span className="mr-2 size-3.5 animate-spin rounded-full border-2 border-current/30 border-t-current" />
+                    Loading...
+                  </>
+                ) : (
+                  "Load more"
+                )}
+              </Button>
+            </div>
+          )}
         </CardContent>
 
         <div className="border-t border-border px-4 py-4 sm:px-5">
           <p className="text-xs leading-5 text-muted-foreground">
-            Invitations are tracked here once they have been sent.
+            Invitation statuses are updated based on their delivery and signup
+            progress.
           </p>
         </div>
       </Card>
-
-      {/* Temporary testing controls - remove after API integration */}
-      <div className="mt-3 flex flex-col gap-3 px-1 sm:flex-row sm:flex-wrap sm:gap-x-5 sm:gap-y-3">
-        <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={isLoading}
-            onChange={(e) => {
-              setIsLoading(e.target.checked);
-              if (e.target.checked) setHasError(false);
-            }}
-            className="size-3.5 shrink-0 cursor-pointer accent-[#7D57EF]"
-          />
-          Show loading state (testing only)
-        </label>
-
-        <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={showInvitations}
-            onChange={(e) => setShowInvitations(e.target.checked)}
-            className="size-3.5 shrink-0 cursor-pointer accent-[#7D57EF]"
-          />
-          Show demo invitations (testing only)
-        </label>
-
-        <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={hasError}
-            onChange={(e) => {
-              setHasError(e.target.checked);
-              if (e.target.checked) setIsLoading(false);
-            }}
-            className="size-3.5 shrink-0 cursor-pointer accent-[#7D57EF]"
-          />
-          Show error state (testing only)
-        </label>
-      </div>
     </div>
   );
 }

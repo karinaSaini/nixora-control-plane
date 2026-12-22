@@ -4,8 +4,7 @@ import { useState } from "react";
 import { Copy, Gift, CircleCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-
-const referralCode = "ALEX-7K2Q";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const referralSteps = [
   "Share your code, or send an invitation from this page.",
@@ -13,15 +12,28 @@ const referralSteps = [
   "Using a code is optional. They can remove it before signing up.",
 ];
 
-export function ReferralSidebar() {
+type ReferralSidebarProps = {
+  referralCode: string | null;
+  isLoading: boolean;
+  hasError: boolean;
+  onRetry: () => void;
+};
+
+export function ReferralSidebar({
+  referralCode,
+  isLoading,
+  hasError,
+}: ReferralSidebarProps) {
   const [copied, setCopied] = useState(false);
 
   async function handleCopyCode() {
+    if (!referralCode) return;
+
     try {
       await navigator.clipboard.writeText(referralCode);
       setCopied(true);
 
-      setTimeout(() => {
+      window.setTimeout(() => {
         setCopied(false);
       }, 2500);
     } catch {
@@ -31,7 +43,6 @@ export function ReferralSidebar() {
 
   return (
     <div className="flex min-w-0 w-full flex-col gap-4">
-      {/* Referral Code */}
       <Card className="min-w-0 gap-0 bg-card">
         <CardHeader className="px-4 pt-5 pb-3 sm:px-5">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
@@ -41,17 +52,25 @@ export function ReferralSidebar() {
         </CardHeader>
 
         <CardContent className="px-4 pb-5 sm:px-5">
-          {/* Referral Code Box */}
-          <div className="flex min-h-13 min-w-0 items-center justify-between gap-2 rounded-md border border-border bg-white dark:bg-[#0A0A0A] px-3 py-2">
-            <span className="min-w-0 truncate font-mono text-lg tracking-wider text-foreground sm:text-xl">
-              {referralCode}
-            </span>
+          <div className="flex min-h-13 min-w-0 items-center justify-between gap-2 rounded-md border border-border bg-white px-3 py-2 dark:bg-[#0A0A0A]">
+            {isLoading ? (
+              <Skeleton className="h-6 w-36" />
+            ) : hasError || !referralCode ? (
+              <span className="text-xs text-muted-foreground">
+                Referral code unavailable
+              </span>
+            ) : (
+              <span className="min-w-0 truncate font-mono text-lg tracking-wider text-foreground sm:text-xl">
+                {referralCode}
+              </span>
+            )}
 
             <Button
               type="button"
               variant="secondary"
               size="sm"
               onClick={handleCopyCode}
+              disabled={isLoading || hasError || !referralCode}
               className="h-9 shrink-0 gap-1.5 px-2.5 text-xs btn-surface cursor-pointer"
             >
               {copied ? (
@@ -63,7 +82,6 @@ export function ReferralSidebar() {
             </Button>
           </div>
 
-          {/* Copy Feedback */}
           {copied && (
             <p
               role="status"
@@ -81,7 +99,6 @@ export function ReferralSidebar() {
         </CardContent>
       </Card>
 
-      {/* How Referrals Work */}
       <Card className="min-w-0 gap-0 bg-card">
         <CardHeader className="px-4 pt-5 pb-3 sm:px-5">
           <CardTitle className="text-sm font-semibold">

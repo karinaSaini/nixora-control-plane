@@ -34,6 +34,8 @@ import {
 interface ProfileMenuProps {
   children: ReactElement;
   onPreferences?: () => void;
+  userName: string;
+  userEmail: string;
 }
 
 const themeOptions: {
@@ -46,12 +48,25 @@ const themeOptions: {
   { value: "system", label: "System", icon: Monitor },
 ];
 
-export function ProfileMenu({ children, onPreferences }: ProfileMenuProps) {
+export function ProfileMenu({
+  children,
+  onPreferences,
+  userName,
+  userEmail,
+}: ProfileMenuProps) {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
 
   const currentTheme =
     themeOptions.find((option) => option.value === theme)?.label ?? "System";
+
+  const avatarInitial = userName
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
 
   async function handleSignOut() {
     const accessToken = sessionStorage.getItem("access_token");
@@ -75,7 +90,6 @@ export function ProfileMenu({ children, onPreferences }: ProfileMenuProps) {
       sessionStorage.removeItem("access_token");
       sessionStorage.removeItem("refresh_token");
       sessionStorage.removeItem("user_id");
-
       sessionStorage.removeItem("session_expires_at");
 
       router.replace("/sign-in");
@@ -94,15 +108,17 @@ export function ProfileMenu({ children, onPreferences }: ProfileMenuProps) {
         {/* Account Header */}
         <div className="px-2 py-3">
           <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-full bg-[#7D57EF]/15 text-[#A78BFA]">
-              <UserRound size={19} />
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-[#7D57EF]/20 bg-[#7D57EF]/10 text-sm font-semibold text-[#7D57EF] dark:text-[#A78BFA]">
+              {avatarInitial}
             </div>
 
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-[#18181B] dark:text-[#F4F4F5]">
-                Your Account
+              <p className="truncate text-sm font-semibold text-[#18181B] dark:text-[#F4F4F5]">
+                {userName}
               </p>
-              <p className="text-xs text-[#85858F]">Account information</p>
+              <p className="truncate text-xs text-[#85858F]">
+                {userEmail || "Account information"}
+              </p>
             </div>
           </div>
         </div>
@@ -129,6 +145,7 @@ export function ProfileMenu({ children, onPreferences }: ProfileMenuProps) {
             <span>Account settings</span>
             <ChevronRight size={14} className="ml-auto text-[#71717A]" />
           </DropdownMenuItem>
+
           <DropdownMenuItem
             onClick={() => router.push("/referrals")}
             className="cursor-pointer gap-3 rounded-lg px-2 py-2.5 focus:bg-[#F0F0F4] focus:text-[#18181B] dark:focus:bg-[#29292F] dark:focus:text-white"
@@ -157,7 +174,6 @@ export function ProfileMenu({ children, onPreferences }: ProfileMenuProps) {
             </span>
           </div>
 
-          {/* Theme Options */}
           {themeOptions.map(({ value, label, icon: Icon }) => (
             <DropdownMenuItem
               key={value}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { AlertTriangle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,21 +12,30 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { ReferralBanner } from "@/components/referrals/referral-banner";
-
-const referralCode = "ALEX-7K2Q";
-
-export type TestResponse = "success" | "rate-limit" | "email-error";
+import { createReferralInvitation } from "@/lib/referrals";
+import { ApiError } from "@/lib/api";
 
 type InviteSectionProps = {
-  testResponse: TestResponse;
+  onInvitationCreated: () => void;
 };
 
-export function InviteSection({ testResponse }: InviteSectionProps) {
+type InviteResponse = {
+  variant: "success" | "warning";
+  title: string;
+  description: string;
+} | null;
+
+export function InviteSection({ onInvitationCreated }: InviteSectionProps) {
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
-  const [acceptedEmail, setAcceptedEmail] = useState("");
   const [isSending, setIsSending] = useState(false);
-  const [response, setResponse] = useState<TestResponse | null>(null);
+  const [response, setResponse] = useState<InviteResponse>(null);
+  const [requestError, setRequestError] = useState("");
+
+  const idempotencyRef = useRef<{
+    email: string;
+    key: string;
+  } | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,26 +46,79 @@ export function InviteSection({ testResponse }: InviteSectionProps) {
     if (!emailPattern.test(trimmedEmail)) {
       setEmailError("Enter a valid email address, like name@company.com.");
       setResponse(null);
-      setAcceptedEmail("");
+      setRequestError("");
       return;
     }
 
     setEmailError("");
-    setAcceptedEmail("");
     setResponse(null);
+    setRequestError("");
     setIsSending(true);
 
-    // Temporary frontend simulation until API integration.
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-
-    if (testResponse === "success") {
-      setAcceptedEmail(trimmedEmail);
-      setEmail("");
-    } else {
-      setResponse(testResponse);
+    if (
+      !idempotencyRef.current ||
+      idempotencyRef.current.email !== trimmedEmail
+    ) {
+      idempotencyRef.current = {
+        email: trimmedEmail,
+        key: crypto.randomUUID(),
+      };
     }
 
-    setIsSending(false);
+    try {
+      const result = await createReferralInvitation(
+        trimmedEmail,
+        idempotencyRef.current.key,
+      );
+
+      idempotencyRef.current = null;
+      setEmail("");
+
+      if (result.invitation.status === "sent") {
+        setResponse({
+          variant: "success",
+          title: "Invitation email sent",
+          description: `An invitation was successfully sent to ${trimmedEmail}. They can use your referral code when signing up.`,
+        });
+      } else {
+        setResponse({
+          variant: "warning",
+          title: "Invitation recorded, but email not delivered",
+          description: `Your invitation request for ${trimmedEmail} was recorded, but the email could not be delivered. They can still sign up using your referral code.`,
+        });
+      }
+
+      onInvitationCreated();
+    } catch (error) {
+      console.error("Failed to create referral invitation:", error);
+
+      if (error instanceof ApiError) {
+        if (error.code === "REFERRAL_SELF_INVITATION") {
+          setRequestError("You cannot invite your own email address.");
+        } else if (error.code === "IDEMPOTENCY_CONFLICT") {
+          setRequestError(
+            "This invitation request conflicts with an earlier request. Please try again.",
+          );
+          idempotencyRef.current = null;
+        } else if (error.status === 429) {
+          setRequestError(
+            "You’ve sent too many invitations in a short time. Please try again later.",
+          );
+        } else if (error.code === "EMAIL_VERIFICATION_REQUIRED") {
+          setRequestError(
+            "Please verify your email address before sending referral invitations.",
+          );
+        } else {
+          setRequestError(error.message);
+        }
+      } else {
+        setRequestError(
+          "We couldn’t confirm whether your invitation was created. Please retry using the same email address.",
+        );
+      }
+    } finally {
+      setIsSending(false);
+    }
   }
 
   return (
@@ -71,38 +133,22 @@ export function InviteSection({ testResponse }: InviteSectionProps) {
       </CardHeader>
 
       <CardContent className="px-4 pb-5 sm:px-5">
-        {/* Response Banners */}
-        {acceptedEmail && (
+        {response && (
           <ReferralBanner
-            variant="success"
-            title="Invitation request accepted"
-            description={
-              <>
-                We accepted your request to invite {acceptedEmail}. Email
-                delivery isn’t guaranteed — they can also sign up with your code{" "}
-                {referralCode}.
-              </>
-            }
+            variant={response.variant}
+            title={response.title}
+            description={response.description}
           />
         )}
 
-        {response === "rate-limit" && (
-          <ReferralBanner
-            variant="warning"
-            title="Too many invitations for now"
-            description="You’ve sent several invitations in a short time, so this one wasn’t sent. Try again later — your code still works."
-          />
-        )}
-
-        {response === "email-error" && (
+        {requestError && (
           <ReferralBanner
             variant="error"
-            title="We couldn’t send this invitation"
-            description="The email service is temporarily unavailable. Nothing was sent. Your entry is kept — send again in a moment."
+            title="We couldn’t complete this invitation"
+            description={requestError}
           />
         )}
 
-        {/* Invitation Form */}
         <form onSubmit={handleSubmit} className="mt-5">
           <div className="w-full">
             <label
@@ -122,7 +168,9 @@ export function InviteSection({ testResponse }: InviteSectionProps) {
               aria-invalid={!!emailError}
               onChange={(event) => {
                 setEmail(event.target.value);
+
                 if (emailError) setEmailError("");
+                if (requestError) setRequestError("");
                 if (response) setResponse(null);
               }}
               placeholder="name@company.com"

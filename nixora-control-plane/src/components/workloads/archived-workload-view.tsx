@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 
-import type { Workload } from "@/lib/data/workloads";
+import type { Workload } from "@/lib/types/workload";
 
 interface ArchivedWorkloadViewProps {
   workload: Workload;

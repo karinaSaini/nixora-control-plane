@@ -34,7 +34,7 @@ export const sidebarWorkspace = {
 export const sidebarFooter = {
   documentation: {
     label: "Documentation",
-    href: "#",
+    href: "https://nixora.co.in/docs/",
   },
   version: "Console / v1",
 };

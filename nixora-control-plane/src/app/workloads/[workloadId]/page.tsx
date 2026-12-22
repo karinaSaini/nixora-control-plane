@@ -8,12 +8,13 @@ import {
   CircleAlert,
   Copy,
   ExternalLink,
-  FileArchive,
+  File,
   Globe,
   LoaderCircle,
   Settings2,
   XCircle,
   Upload,
+  Archive,
 } from "lucide-react";
 
 import { AppLayout } from "@/components/layout/app-layout";
@@ -21,7 +22,9 @@ import { DeleteWorkloadDialog } from "@/components/workloads/delete-workload-dia
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { apiRequest, ApiError } from "@/lib/api";
-import type { Workload } from "@/lib/data/workloads";
+import type { Workload } from "@/lib/types/workload";
+import { WorkloadDetailsLoadingSkeleton } from "@/components/workloads/workload-details-loading-skeleton";
+import { RecentDeployments } from "@/components/workloads/recent-deployments";
 
 type Tab = "overview" | "sources" | "configuration";
 
@@ -47,10 +50,29 @@ type WorkloadDetailsResponse = {
   };
 };
 
+type ApiSourceBundle = {
+  id: string;
+  filename: string;
+  project_root: string;
+  status: string;
+};
+
+type SourceBundlesResponse = {
+  data: {
+    workload_id: string;
+    source_bundles: ApiSourceBundle[];
+    pagination: {
+      limit: number;
+      offset: number;
+      has_more: boolean;
+    };
+  };
+};
+
 const SITE_URL = "https://0f3c1aa.storefront-meridian.pages.dev";
 
 // Temporary UI demo records.
-// The workload details API does not return deployment history or source bundles.
+// Deployment history is not returned by the current workload details API.
 const deployments = [
   {
     id: "dpl_0186",
@@ -66,21 +88,6 @@ const deployments = [
     id: "dpl_0174",
     status: "Failed",
     date: "Oct 31, 11:05",
-  },
-];
-
-const sourceBundles = [
-  {
-    id: "bnd_0051",
-    name: "storefront-2026-11-02.zip",
-    root: "apps/storefront",
-    status: "Verified",
-  },
-  {
-    id: "bnd_0049",
-    name: "storefront-2026-10-31.zip",
-    root: "PROJECT_ROOT_INVALID · root not found",
-    status: "Rejected",
   },
 ];
 
@@ -124,8 +131,6 @@ function mapApiWorkload(item: ApiWorkload): Workload {
     status: item.status === "archived" ? "Archived" : "Ready",
     configurationRevision: item.config_revision,
     archivedAt: item.archived_at ?? undefined,
-    hasRetainedDeploymentHistory: false,
-    hasRetainedSourceHistory: false,
   };
 }
 
@@ -138,6 +143,15 @@ export default function WorkloadDetailsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [isNotFound, setIsNotFound] = useState(false);
+
+  const [sourceBundles, setSourceBundles] = useState<ApiSourceBundle[]>([]);
+  const [isSourceBundlesLoading, setIsSourceBundlesLoading] = useState(true);
+  const [sourceBundlesError, setSourceBundlesError] = useState("");
+
+  const [sourceBundlesOffset, setSourceBundlesOffset] = useState(0);
+  const [hasMoreSourceBundles, setHasMoreSourceBundles] = useState(false);
+
+  const SOURCE_BUNDLES_PAGE_SIZE = 10;
 
   const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [message, setMessage] = useState("");
@@ -186,7 +200,49 @@ export default function WorkloadDetailsPage() {
     };
   }, [params.workloadId]);
 
+  // Fetch actual source bundles for the current workload.
+  useEffect(() => {
+    let cancelled = false;
+
+    async function fetchSourceBundles() {
+      try {
+        setIsSourceBundlesLoading(true);
+        setSourceBundlesError("");
+        setSourceBundles([]);
+        setHasMoreSourceBundles(false);
+
+        const response = await apiRequest<SourceBundlesResponse>(
+          `/v1/source-bundles?workload_id=${encodeURIComponent(params.workloadId)}&limit=${SOURCE_BUNDLES_PAGE_SIZE}&offset=${sourceBundlesOffset}`,
+        );
+
+        if (!cancelled) {
+          setSourceBundles(response.data.source_bundles);
+          setHasMoreSourceBundles(response.data.pagination.has_more);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setSourceBundlesError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load source bundles.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setIsSourceBundlesLoading(false);
+        }
+      }
+    }
+
+    fetchSourceBundles();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [params.workloadId, sourceBundlesOffset]);
+
   const workload = apiWorkload ? mapApiWorkload(apiWorkload) : null;
+  const overviewSourceBundles = sourceBundles.slice(0, 5);
 
   // The current detail API does not return active_operation.
   // Keep this false until a backend endpoint provides that information.
@@ -221,17 +277,11 @@ export default function WorkloadDetailsPage() {
   function openSite() {
     window.open(SITE_URL, "_blank", "noopener,noreferrer");
   }
-
   if (isLoading) {
     return (
       <AppLayout>
         <PageContainer>
-          <div className="flex flex-1 items-center justify-center">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <LoaderCircle className="size-4 animate-spin" />
-              Loading workload details...
-            </div>
-          </div>
+          <WorkloadDetailsLoadingSkeleton />
         </PageContainer>
       </AppLayout>
     );
@@ -322,51 +372,34 @@ export default function WorkloadDetailsPage() {
   return (
     <AppLayout>
       <PageContainer>
-        {/* Breadcrumb */}
-        <nav className="mb-6 flex min-w-0 items-center gap-2 text-xs">
-          <button
-            type="button"
-            onClick={() => router.push("/workloads")}
-            className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Workloads
-          </button>
-          <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 truncate font-medium text-foreground">
-            {workload.name}
-          </span>
-        </nav>
-
         {/* Workload header */}
-        <section className="rounded-xl border border-border bg-card p-4 shadow-none sm:p-6">
+        <section className="flex min-w-0 flex-col gap-5">
           <div className="flex min-w-0 flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="wrap-break-word text-2xl font-semibold tracking-tight text-card-foreground sm:text-3xl">
+                <h1 className="wrap-break-word text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
                   {workload.name}
                 </h1>
                 <StatusBadge status={workload.status} />
               </div>
 
-              <p className="mt-2 text-sm text-muted-foreground">
-                Manage your workload, deployment activity, sources and
-                configuration.
-              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                <span>{workload.type}</span>
+                <span>·</span>
+                <span>{apiWorkload.provider || "Provider not specified"}</span>
+                <span>·</span>
+                <span>{workload.environment}</span>
+              </div>
 
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <MetaChip>{workload.type}</MetaChip>
-                <MetaChip>{workload.environment}</MetaChip>
+              <div className="mt-2">
                 <MetaChip>
                   <Globe className="size-3.5" />
                   {apiWorkload.runtime_target || "Runtime not specified"}
                 </MetaChip>
-                <MetaChip>
-                  {apiWorkload.provider || "Provider not specified"}
-                </MetaChip>
               </div>
             </div>
 
-            <div className="flex w-full flex-col gap-6 sm:flex-row xl:w-auto">
+            <div className="flex w-full flex-col gap-2 sm:flex-row xl:w-auto">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -392,11 +425,7 @@ export default function WorkloadDetailsPage() {
               <Button
                 type="button"
                 disabled={isOperationInProgress}
-                onClick={() =>
-                  showMessage(
-                    "New deployment workflow will be connected later.",
-                  )
-                }
+                onClick={() => router.push("/deployments/new")}
                 className="h-10 w-full gap-2 sm:w-auto btn-primary cursor-pointer"
               >
                 New deployment
@@ -420,6 +449,10 @@ export default function WorkloadDetailsPage() {
               onClick={() => {
                 setActiveTab(tab.id);
                 setMessage("");
+
+                if (tab.id === "overview") {
+                  setSourceBundlesOffset(0);
+                }
               }}
               aria-current={activeTab === tab.id ? "page" : undefined}
               className={`advanced-tab shrink-0 whitespace-nowrap ${
@@ -557,98 +590,10 @@ export default function WorkloadDetailsPage() {
               </Card>
 
               {/* Recent deployments */}
-              <Card
-                id="recent-deployments"
-                className="min-w-0 overflow-hidden rounded-xl border-border bg-card p-0 shadow-none"
-              >
-                <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-5">
-                  <div className="min-w-0">
-                    <h2 className="text-sm font-semibold text-card-foreground">
-                      Recent deployments
-                    </h2>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Latest deployment activity.
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      showMessage(
-                        "All deployments view will be connected later.",
-                      )
-                    }
-                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-medium text-[#A78BFA] transition-colors hover:text-foreground"
-                  >
-                    View all
-                    <ChevronRight className="size-3.5" />
-                  </button>
-                </div>
-
-                <div className="border-t border-border">
-                  {/* Column headings */}
-                  <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(100px,1fr)_minmax(100px,0.8fr)_minmax(120px,1fr)] items-center gap-4 border-b border-border bg-muted/30 px-4 py-3 sm:grid sm:px-5">
-                    <span className="text-[11px] font-medium text-muted-foreground">
-                      Deployment
-                    </span>
-                    <span className="text-[11px] font-medium text-muted-foreground">
-                      Type
-                    </span>
-                    <span className="text-[11px] font-medium text-muted-foreground">
-                      Status
-                    </span>
-                    <span className="text-[11px] font-medium text-muted-foreground sm:text-right">
-                      Created
-                    </span>
-                  </div>
-
-                  {deployments.map((deployment) => (
-                    <div
-                      key={deployment.id}
-                      className="grid min-w-0 grid-cols-1 gap-3 border-b border-border px-4 py-3.5 last:border-b-0 sm:grid-cols-[minmax(0,1.4fr)_minmax(100px,1fr)_minmax(100px,0.8fr)_minmax(120px,1fr)] sm:items-center sm:gap-4 sm:px-5"
-                    >
-                      {/* Deployment ID */}
-                      <div className="flex min-w-0 items-center justify-between gap-2 sm:block">
-                        <span className="text-[11px] font-medium text-muted-foreground sm:hidden">
-                          Deployment
-                        </span>
-                        <span className="truncate font-mono text-xs text-foreground">
-                          {deployment.id}
-                        </span>
-                      </div>
-
-                      {/* Type */}
-                      <div className="flex min-w-0 items-center justify-between gap-2 sm:block">
-                        <span className="text-[11px] font-medium text-muted-foreground sm:hidden">
-                          Type
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <Globe className="size-3.5 shrink-0" />
-                          Static site
-                        </span>
-                      </div>
-
-                      {/* Status */}
-                      <div className="flex min-w-0 items-center justify-between gap-2 sm:block">
-                        <span className="text-[11px] font-medium text-muted-foreground sm:hidden">
-                          Status
-                        </span>
-                        <StatusBadge status={deployment.status} />
-                      </div>
-
-                      {/* Created */}
-                      <div className="flex min-w-0 items-center justify-between gap-2 sm:block sm:text-right">
-                        <span className="text-[11px] font-medium text-muted-foreground sm:hidden">
-                          Created
-                        </span>
-                        <span className="shrink-0 text-xs text-muted-foreground">
-                          {deployment.date}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Card>
+              <RecentDeployments
+                workloadId={params.workloadId}
+                onViewAll={() => router.push("/deployments")}
+              />
 
               {/* Danger zone */}
               {apiWorkload.status !== "archived" && (
@@ -723,38 +668,77 @@ export default function WorkloadDetailsPage() {
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      router.push(
-                        `/workloads/${encodeURIComponent(params.workloadId)}/sources/upload`,
-                      )
-                    }
-                    className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#A78BFA] transition-colors hover:text-foreground cursor-pointer"
-                  >
-                    Upload
-                    <ChevronRight className="size-3.5" />
-                  </button>
+                  {sourceBundles.length > 5 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab("sources");
+                        setMessage("");
+                      }}
+                      className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#A78BFA] transition-colors hover:text-foreground cursor-pointer"
+                    >
+                      View all
+                      <ChevronRight className="size-3.5" />
+                    </button>
+                  )}
                 </div>
 
                 <div className="border-t border-border">
-                  {sourceBundles.map((bundle) => (
-                    <div
-                      key={bundle.id}
-                      className="flex min-w-0 flex-col gap-2 border-b border-border px-4 py-3 last:border-b-0 sm:px-5"
-                    >
-                      <div className="flex min-w-0 items-center justify-between gap-3">
-                        <span className="font-mono text-xs text-foreground">
-                          {bundle.id}
-                        </span>
-                        <StatusBadge status={bundle.status} />
-                      </div>
+                  {isSourceBundlesLoading ? (
+                    <p className="px-4 py-4 text-xs text-muted-foreground sm:px-5">
+                      Loading source bundles...
+                    </p>
+                  ) : sourceBundlesError ? (
+                    <p className="px-4 py-4 text-xs text-red-400 sm:px-5">
+                      {sourceBundlesError}
+                    </p>
+                  ) : sourceBundles.length === 0 ? (
+                    <p className="px-4 py-4 text-xs text-muted-foreground sm:px-5">
+                      No source bundles uploaded yet.
+                    </p>
+                  ) : (
+                    overviewSourceBundles.map((bundle) => (
+                      <button
+                        key={bundle.id}
+                        type="button"
+                        onClick={() =>
+                          router.push(
+                            `/workloads/${encodeURIComponent(params.workloadId)}/sources/${encodeURIComponent(bundle.id)}`,
+                          )
+                        }
+                        className="flex w-full min-w-0 cursor-pointer flex-col gap-3 border-b border-border px-4 py-4 text-left transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7D57EF] last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                      >
+                        <div className="flex min-w-0 items-start gap-3">
+                          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted">
+                            <File className="size-4 text-muted-foreground" />
+                          </div>
 
-                      <p className="break-all text-xs text-muted-foreground">
-                        {bundle.name} · {bundle.root}
-                      </p>
-                    </div>
-                  ))}
+                          <div className="min-w-0">
+                            <p
+                              className="font-mono text-xs text-foreground"
+                              title={bundle.id}
+                            >
+                              Bundle ID ·{" "}
+                              {bundle.id.length > 16
+                                ? `${bundle.id.slice(0, 8)}...${bundle.id.slice(-4)}`
+                                : bundle.id}
+                            </p>
+                            <p className="mt-1 break-all text-xs text-muted-foreground">
+                              {bundle.filename}
+                            </p>
+                            <p className="mt-1 break-all text-[11px] text-muted-foreground">
+                              {bundle.project_root}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-3 sm:shrink-0">
+                          <StatusBadge status={bundle.status} />
+                          <ChevronRight className="size-4 text-muted-foreground" />
+                        </div>
+                      </button>
+                    ))
+                  )}
                 </div>
 
                 <div className="flex items-start gap-2 border-t border-border bg-muted/30 px-4 py-3 sm:px-5">
@@ -798,35 +782,109 @@ export default function WorkloadDetailsPage() {
             </div>
 
             <div className="border-t border-border">
-              {sourceBundles.map((bundle) => (
-                <div
-                  key={bundle.id}
-                  className="flex min-w-0 flex-col gap-3 border-b border-border px-4 py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:px-5"
-                >
-                  <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted">
-                      <FileArchive className="size-4 text-muted-foreground" />
-                    </div>
+              {isSourceBundlesLoading ? (
+                <div className="divide-y divide-border">
+                  {Array.from({ length: 5 }).map((_, index) => (
+                    <div
+                      key={index}
+                      className="flex min-w-0 flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                    >
+                      <div className="flex min-w-0 items-start gap-3">
+                        <div className="size-9 shrink-0 animate-pulse rounded-lg bg-muted" />
 
-                    <div className="min-w-0">
-                      <p className="font-mono text-xs text-foreground">
-                        {bundle.id}
-                      </p>
-                      <p className="mt-1 break-all text-xs text-muted-foreground">
-                        {bundle.name}
-                      </p>
-                      <p className="mt-1 break-all text-[11px] text-muted-foreground">
-                        {bundle.root}
-                      </p>
-                    </div>
-                  </div>
+                        <div className="flex min-w-0 flex-1 flex-col gap-2">
+                          <div className="h-3 w-36 animate-pulse rounded bg-muted" />
+                          <div className="h-3 w-48 max-w-full animate-pulse rounded bg-muted" />
+                          <div className="h-2.5 w-32 max-w-full animate-pulse rounded bg-muted" />
+                        </div>
+                      </div>
 
-                  <div className="sm:shrink-0">
-                    <StatusBadge status={bundle.status} />
-                  </div>
+                      <div className="h-6 w-20 animate-pulse rounded-full bg-muted" />
+                    </div>
+                  ))}
                 </div>
-              ))}
+              ) : sourceBundlesError ? (
+                <p className="px-4 py-5 text-xs text-red-400 sm:px-5">
+                  {sourceBundlesError}
+                </p>
+              ) : sourceBundles.length === 0 ? (
+                <p className="px-4 py-5 text-xs text-muted-foreground sm:px-5">
+                  No source bundles uploaded yet.
+                </p>
+              ) : (
+                sourceBundles.map((bundle) => (
+                  <button
+                    key={bundle.id}
+                    type="button"
+                    onClick={() =>
+                      router.push(
+                        `/workloads/${encodeURIComponent(params.workloadId)}/sources/${encodeURIComponent(bundle.id)}`,
+                      )
+                    }
+                    className="flex w-full min-w-0 cursor-pointer flex-col gap-3 border-b border-border px-4 py-4 text-left transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7D57EF] last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                  >
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted">
+                        <File className="size-4 text-muted-foreground" />
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className="font-mono text-xs text-foreground">
+                          {bundle.id}
+                        </p>
+                        <p className="mt-1 break-all text-xs text-muted-foreground">
+                          {bundle.filename}
+                        </p>
+                        <p className="mt-1 break-all text-[11px] text-muted-foreground">
+                          {bundle.project_root}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 sm:shrink-0">
+                      <StatusBadge status={bundle.status} />
+                      <ChevronRight className="size-4 text-muted-foreground" />
+                    </div>
+                  </button>
+                ))
+              )}
             </div>
+            {(sourceBundlesOffset > 0 || hasMoreSourceBundles) && (
+              <div className="flex items-center justify-center gap-3 border-t border-border px-4 py-4">
+                <button
+                  type="button"
+                  disabled={sourceBundlesOffset === 0 || isSourceBundlesLoading}
+                  onClick={() =>
+                    setSourceBundlesOffset((current) =>
+                      Math.max(0, current - SOURCE_BUNDLES_PAGE_SIZE),
+                    )
+                  }
+                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-muted/30 px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronRight className="size-4 rotate-180" />
+                  Previous
+                </button>
+
+                <span className="flex h-11 min-w-14 items-center justify-center rounded-xl border border-border bg-background px-4 font-mono text-sm text-foreground">
+                  {Math.floor(sourceBundlesOffset / SOURCE_BUNDLES_PAGE_SIZE) +
+                    1}
+                </span>
+
+                <button
+                  type="button"
+                  disabled={!hasMoreSourceBundles || isSourceBundlesLoading}
+                  onClick={() =>
+                    setSourceBundlesOffset(
+                      (current) => current + SOURCE_BUNDLES_PAGE_SIZE,
+                    )
+                  }
+                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-muted/30 px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Next
+                  <ChevronRight className="size-4" />
+                </button>
+              </div>
+            )}
 
             <div className="flex items-start gap-2 border-t border-border bg-muted/30 px-4 py-4 sm:px-5">
               <CircleAlert className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
@@ -926,47 +984,48 @@ function SectionHeading({
     </div>
   );
 }
+
 function StatusBadge({ status }: { status: string }) {
+  const normalizedStatus = status.toLowerCase();
+
   const statusStyles: Record<string, string> = {
-    Ready: "text-emerald-400",
-    Archived: "text-zinc-400",
-    Succeeded: "text-emerald-400",
-    Verified: "text-emerald-400",
-    Building: "text-blue-400",
-    Failed: "text-red-400",
-    Rejected: "text-red-400",
+    ready: "bg-emerald-500/10 text-emerald-400",
+    archived: "bg-muted/70 text-muted-foreground",
+    succeeded: "bg-emerald-500/10 text-emerald-400",
+    verified: "bg-emerald-500/10 text-emerald-400",
+    building: "bg-blue-500/10 text-blue-400",
+    failed: "bg-red-500/10 text-red-400",
+    rejected: "bg-red-500/10 text-red-400",
+    cancelled: "bg-muted/70 text-muted-foreground",
   };
 
-  const isDotStatus = status === "Ready" || status === "Archived";
-
   const Icon =
-    status === "Building"
-      ? LoaderCircle
-      : status === "Failed" || status === "Rejected"
-        ? XCircle
-        : CheckCircle2;
+    normalizedStatus === "archived"
+      ? Archive
+      : normalizedStatus === "building"
+        ? LoaderCircle
+        : normalizedStatus === "failed" ||
+            normalizedStatus === "rejected" ||
+            normalizedStatus === "cancelled"
+          ? XCircle
+          : CheckCircle2;
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-medium ${
-        statusStyles[status] ?? "text-muted-foreground"
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${
+        statusStyles[normalizedStatus] ?? "bg-muted/70 text-muted-foreground"
       }`}
     >
-      {isDotStatus ? (
-        <span
-          className={`size-1.5 rounded-full ${
-            status === "Ready" ? "bg-emerald-400" : "bg-zinc-400"
-          }`}
-        />
-      ) : (
-        <Icon
-          className={`size-3.5 ${status === "Building" ? "animate-spin" : ""}`}
-        />
-      )}
+      <Icon
+        className={`size-3 ${
+          normalizedStatus === "building" ? "animate-spin" : ""
+        }`}
+      />
       {status}
     </span>
   );
 }
+
 function ConfigRow({
   label,
   value,

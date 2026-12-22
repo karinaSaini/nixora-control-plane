@@ -8,55 +8,50 @@ interface SidebarFooterProps {
 
 export function SidebarFooter({ collapsed }: SidebarFooterProps) {
   return (
-    <div className="border-t border-sidebar-border">
+    <footer className="border-t border-sidebar-border">
       <div
-        className={`py-4 transition-all duration-300 ease-in-out ${
-          collapsed ? "flex justify-center px-2" : "px-5"
-        }`}
+        className={collapsed ? "flex justify-center px-2 py-3" : "px-4 py-3"}
       >
-        <Link
+        <a
           href={sidebarFooter.documentation.href}
+          target="_blank"
+          rel="noopener noreferrer"
           title={collapsed ? sidebarFooter.documentation.label : undefined}
-          className={`group flex min-h-9 items-center rounded-md px-2 text-sm font-normal text-muted-foreground transition-all duration-200 ease-out hover:bg-[#F2F2F2] hover:text-black dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground active:translate-y-0 ${
-            collapsed ? "justify-center" : "gap-2"
-          }`}
+          className={`
+            group flex h-10 w-full items-center rounded-lg
+            text-[13px] font-medium text-muted-foreground
+            transition-colors duration-200
+             hover:text-sidebar-accent-foreground
+            focus-visible:outline-none focus-visible:ring-2
+            focus-visible:ring-[#7D57EF]/60
+            ${collapsed ? "justify-center" : "gap-3 px-3"}
+          `}
         >
-          <BookOpen
-            size={16}
-            strokeWidth={1.8}
-            className="shrink-0 transition-transform duration-200 ease-out group-hover:scale-105"
-          />
+          <BookOpen size={17} strokeWidth={1.8} className="shrink-0" />
 
-          <span
-            className={`whitespace-nowrap transition-all duration-300 ease-in-out ${
-              collapsed
-                ? "w-0 -translate-x-1.25 overflow-hidden opacity-0"
-                : "translate-x-0 opacity-100"
-            }`}
-          >
-            {sidebarFooter.documentation.label}
+          {!collapsed && (
+            <>
+              <span className="flex-1 whitespace-nowrap">
+                {sidebarFooter.documentation.label}
+              </span>
+
+              <ExternalLink
+                size={13}
+                strokeWidth={1.8}
+                className="shrink-0 opacity-50 transition-opacity group-hover:opacity-100"
+              />
+            </>
+          )}
+        </a>
+      </div>
+
+      {!collapsed && (
+        <div className="border-t border-sidebar-border px-5 py-3">
+          <span className="text-[11px] font-medium tracking-wide text-muted-foreground/70">
+            {sidebarFooter.version}
           </span>
-
-          <ExternalLink
-            size={12}
-            className={`ml-auto shrink-0 transition-all duration-300 ease-in-out ${
-              collapsed ? "w-0 opacity-0" : "opacity-70 group-hover:opacity-100"
-            }`}
-          />
-        </Link>
-      </div>
-
-      <div
-        className={`overflow-hidden border-t border-sidebar-border px-5 transition-all duration-300 ease-in-out ${
-          collapsed
-            ? "max-h-0 border-transparent py-0 opacity-0"
-            : "max-h-12 py-3 opacity-100"
-        }`}
-      >
-        <span className="whitespace-nowrap text-xs font-normal text-muted-foreground">
-          {sidebarFooter.version}
-        </span>
-      </div>
-    </div>
+        </div>
+      )}
+    </footer>
   );
 }

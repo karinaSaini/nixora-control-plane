@@ -9,7 +9,6 @@ import {
   Clock3,
   ExternalLink,
   RefreshCw,
-  ShieldAlert,
   UserRound,
   ChevronDown,
   LockKeyhole,
@@ -34,19 +33,15 @@ type HandoffStatus =
   | "session-ended"
   | "rate-limited";
 
-const previewStates: { value: HandoffStatus; label: string }[] = [
-  { value: "opening", label: "Opening GitHub" },
-  { value: "waiting", label: "Waiting for callback" },
-  { value: "connected", label: "Connected" },
-  { value: "cancelled", label: "Cancelled or invalid" },
-  { value: "expired", label: "Expired" },
-  { value: "already-connected", label: "Already connected" },
-  { value: "unauthorized", label: "Account not authorized" },
-  { value: "admin-required", label: "Admin required" },
-  { value: "unavailable", label: "Provider unavailable" },
-  { value: "session-ended", label: "Session ended" },
-  { value: "rate-limited", label: "Too many attempts" },
-];
+type GitHubConnection = {
+  connection_id: string;
+  account_login: string;
+  status: string;
+};
+
+const GITHUB_INSTALL_EXPIRES_AT_KEY = "github_install_expires_at";
+const GITHUB_INSTALL_STATUS_KEY = "github_install_status";
+const GITHUB_INSTALL_RESULT_KEY = "github_install_result";
 
 function GitHubIcon({ className = "size-5" }: { className?: string }) {
   return (
@@ -77,8 +72,8 @@ function GitHubHeader({ status }: { status: HandoffStatus }) {
 
   const labels: Record<HandoffStatus, string> = {
     opening: "Opening GitHub",
-    waiting: "Waiting for GitHub",
-    connected: "Active",
+    waiting: "Waiting for callback",
+    connected: "Connected",
     cancelled: "Action required",
     expired: "Expired",
     "already-connected": "Already connected",
@@ -203,31 +198,135 @@ function StateNotice({
 export function GitHubInstallationHandoff() {
   const router = useRouter();
 
-  const [status, setStatus] = useState<HandoffStatus>("waiting");
-  const [remainingSeconds, setRemainingSeconds] = useState(600);
+  const [status, setStatus] = useState<HandoffStatus>("opening");
+  const [expiresAt, setExpiresAt] = useState<number | null>(null);
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const [connection, setConnection] = useState<GitHubConnection | null>(null);
   const [showSupportDetails, setShowSupportDetails] = useState(false);
 
-  // Preview countdown for the waiting state.
+  // Read the shared installation state and successful callback result.
   useEffect(() => {
-    if (status !== "waiting") return;
+    const readConnectionResult = () => {
+      const rawResult = localStorage.getItem(GITHUB_INSTALL_RESULT_KEY);
 
-    const timer = window.setInterval(() => {
-      setRemainingSeconds((current) => {
-        if (current <= 1) {
-          window.clearInterval(timer);
-          setStatus("expired");
-          return 0;
+      if (!rawResult) return false;
+
+      try {
+        const result = JSON.parse(rawResult) as GitHubConnection;
+
+        if (!result.connection_id || !result.account_login || !result.status) {
+          return false;
         }
 
-        return current - 1;
-      });
-    }, 1000);
+        setConnection(result);
+        setStatus("connected");
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    const readInstallationState = () => {
+      // A successful callback always takes priority.
+      if (readConnectionResult()) return;
+
+      const sharedStatus = localStorage.getItem(GITHUB_INSTALL_STATUS_KEY);
+      const storedExpiry = Number(
+        localStorage.getItem(GITHUB_INSTALL_EXPIRES_AT_KEY),
+      );
+
+      if (sharedStatus === "cancelled") {
+        setStatus("cancelled");
+        return;
+      }
+
+      if (sharedStatus === "unavailable") {
+        setStatus("unavailable");
+        return;
+      }
+
+      if (
+        sharedStatus === "waiting" &&
+        Number.isFinite(storedExpiry) &&
+        storedExpiry > 0
+      ) {
+        setExpiresAt(storedExpiry);
+
+        if (storedExpiry <= Date.now()) {
+          setStatus("expired");
+          localStorage.setItem(GITHUB_INSTALL_STATUS_KEY, "expired");
+          return;
+        }
+
+        setStatus("waiting");
+        return;
+      }
+
+      if (sharedStatus === "expired") {
+        setStatus("expired");
+        return;
+      }
+
+      setStatus("opening");
+    };
+
+    readInstallationState();
+
+    const handleStorageChange = (event: StorageEvent) => {
+      if (
+        event.key === GITHUB_INSTALL_RESULT_KEY ||
+        event.key === GITHUB_INSTALL_STATUS_KEY ||
+        event.key === GITHUB_INSTALL_EXPIRES_AT_KEY
+      ) {
+        readInstallationState();
+      }
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+
+    return () => {
+      window.removeEventListener("storage", handleStorageChange);
+    };
+  }, []);
+
+  // Countdown is derived from the backend-provided expiry timestamp.
+  useEffect(() => {
+    if (status !== "waiting" || !expiresAt) return;
+
+    const updateCountdown = () => {
+      const remaining = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+
+      setRemainingSeconds(remaining);
+
+      if (remaining === 0) {
+        setStatus("expired");
+        localStorage.setItem(GITHUB_INSTALL_STATUS_KEY, "expired");
+      }
+    };
+
+    updateCountdown();
+
+    const timer = window.setInterval(updateCountdown, 1000);
 
     return () => window.clearInterval(timer);
-  }, [status]);
+  }, [status, expiresAt]);
 
   const restart = () => {
+    localStorage.removeItem(GITHUB_INSTALL_EXPIRES_AT_KEY);
+    localStorage.removeItem(GITHUB_INSTALL_RESULT_KEY);
+    localStorage.setItem(GITHUB_INSTALL_STATUS_KEY, "opening");
+
+    setConnection(null);
+    setExpiresAt(null);
+    setRemainingSeconds(0);
+    setStatus("opening");
+
     router.push("/organization/sources/github/opening");
+  };
+
+  const cancel = () => {
+    localStorage.setItem(GITHUB_INSTALL_STATUS_KEY, "cancelled");
+    setStatus("cancelled");
   };
 
   const formatTime = (seconds: number) => {
@@ -248,9 +347,8 @@ export function GitHubInstallationHandoff() {
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-5 sm:space-y-6">
-      {/* Main state card */}
       {showGitHubCard && (
-        <Card className="overflow-hidden bg-card p-0 ">
+        <Card className="overflow-hidden bg-card p-0">
           <GitHubHeader status={status} />
 
           <CardContent className="space-y-6 px-5 py-5 sm:px-7 sm:py-7">
@@ -290,7 +388,11 @@ export function GitHubInstallationHandoff() {
                     variant="outline"
                     className="h-10 w-full gap-2 btn-surface sm:w-auto cursor-pointer"
                     onClick={() =>
-                      router.push("/organization/sources/github/opening")
+                      window.open(
+                        "/organization/sources/github/opening",
+                        "_blank",
+                        "noopener,noreferrer",
+                      )
                     }
                   >
                     Open GitHub again
@@ -301,7 +403,7 @@ export function GitHubInstallationHandoff() {
                     type="button"
                     variant="ghost"
                     className="h-10 w-full rounded-md text-muted-foreground sm:w-auto cursor-pointer"
-                    onClick={() => setStatus("cancelled")}
+                    onClick={cancel}
                   >
                     Cancel
                   </Button>
@@ -326,10 +428,10 @@ export function GitHubInstallationHandoff() {
               </div>
             )}
 
-            {status === "connected" && (
+            {status === "connected" && connection && (
               <div className="space-y-6">
                 <div className="flex items-start gap-3">
-                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl text-[#45D483] ">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl text-[#45D483]">
                     <CheckCircle2 className="size-5" />
                   </div>
 
@@ -345,14 +447,13 @@ export function GitHubInstallationHandoff() {
 
                 <div className="overflow-hidden rounded-xl border border-border">
                   {[
-                    ["GitHub account", "@meridian-labs"],
-                    ["Nixora organization", "Meridian Engineering"],
-                    ["Status", "active"],
+                    ["GitHub account", `@${connection.account_login}`],
+                    ["Status", connection.status],
                   ].map(([label, value], index) => (
                     <div
                       key={label}
                       className={`grid grid-cols-1 gap-1 px-4 py-3.5 sm:grid-cols-2 sm:items-center sm:gap-4 ${
-                        index !== 2 ? "border-b border-border" : ""
+                        index !== 1 ? "border-b border-border" : ""
                       }`}
                     >
                       <span className="text-xs text-muted-foreground">
@@ -369,6 +470,9 @@ export function GitHubInstallationHandoff() {
                   <Button
                     type="button"
                     className="h-10 w-full btn-primary sm:w-auto min-w-40 cursor-pointer"
+                    onClick={() =>
+                      router.push("/deployments/new/source/github")
+                    }
                   >
                     Browse repositories
                   </Button>
@@ -377,6 +481,7 @@ export function GitHubInstallationHandoff() {
                     type="button"
                     variant="outline"
                     className="h-10 w-full btn-surface sm:w-auto min-w-40 cursor-pointer"
+                    onClick={() => router.push("/deployments/new")}
                   >
                     Back to deployment
                   </Button>
@@ -403,7 +508,7 @@ export function GitHubInstallationHandoff() {
                         Connection ID
                       </p>
                       <p className="mt-1.5 break-all font-mono text-xs">
-                        Preview connection ID
+                        {connection.connection_id}
                       </p>
                     </div>
                   )}
@@ -457,7 +562,6 @@ export function GitHubInstallationHandoff() {
         </Card>
       )}
 
-      {/* Cancelled or invalid */}
       {status === "cancelled" && (
         <StateNotice
           tone="danger"
@@ -477,7 +581,6 @@ export function GitHubInstallationHandoff() {
         />
       )}
 
-      {/* Already connected */}
       {status === "already-connected" && (
         <StateNotice
           tone="info"
@@ -489,7 +592,7 @@ export function GitHubInstallationHandoff() {
               type="button"
               variant="outline"
               className="h-10 w-full gap-2 btn-surface cursor-pointer sm:w-auto min-w-25"
-              onClick={() => setStatus("connected")}
+              onClick={() => router.push("/organization/settings")}
             >
               <RefreshCw className="size-4" />
               Refresh
@@ -498,7 +601,6 @@ export function GitHubInstallationHandoff() {
         />
       )}
 
-      {/* Account not authorized */}
       {status === "unauthorized" && (
         <StateNotice
           tone="warning"
@@ -518,7 +620,6 @@ export function GitHubInstallationHandoff() {
         />
       )}
 
-      {/* Session ended */}
       {status === "session-ended" && (
         <StateNotice
           tone="neutral"
@@ -538,7 +639,6 @@ export function GitHubInstallationHandoff() {
         />
       )}
 
-      {/* Rate limited */}
       {status === "rate-limited" && (
         <StateNotice
           tone="warning"
@@ -549,7 +649,7 @@ export function GitHubInstallationHandoff() {
             <Button
               type="button"
               variant="outline"
-              className="h-10 w-full min-w-45 gap-2  btn-surface cursor-pointer sm:w-auto"
+              className="h-10 w-full min-w-45 gap-2 btn-surface cursor-pointer sm:w-auto"
               onClick={restart}
             >
               <GitHubIcon className="size-4" />

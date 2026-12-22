@@ -13,6 +13,12 @@ export type PreflightCheckStatus =
   | "blocking"
   | "skipped";
 
+export type PreflightSummary = {
+  passed: number;
+  warnings: number;
+  blocking: number;
+};
+
 export type PreflightCheck = {
   id: string;
   title: string;
@@ -48,6 +54,8 @@ export type PreflightReportData = {
   configRevision: string;
   options: string;
   configuration: DetectedConfiguration;
+  summary?: PreflightSummary;
   checks: PreflightCheck[];
+  limitations?: string[];
   details: PreflightReportDetails;
 };

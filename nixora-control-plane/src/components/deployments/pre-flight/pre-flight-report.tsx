@@ -12,32 +12,34 @@ type Props = {
   report: PreflightReportData;
 };
 
-const CHECK_ORDER: Record<"blocking" | "warning" | "passed", number> = {
+const CHECK_ORDER: Record<
+  "blocking" | "warning" | "passed" | "skipped",
+  number
+> = {
   blocking: 0,
   warning: 1,
   passed: 2,
+  skipped: 3,
 };
 
 export function PreflightReport({ report }: Props) {
   const isRunning = report.status === "running";
   const isStale = report.status === "stale";
 
-  const passed = report.checks.filter(
-    (check) => check.status === "passed",
-  ).length;
+  const passed =
+    report.summary?.passed ??
+    report.checks.filter((check) => check.status === "passed").length;
 
-  const warnings = report.checks.filter(
-    (check) => check.status === "warning",
-  ).length;
+  const warnings =
+    report.summary?.warnings ??
+    report.checks.filter((check) => check.status === "warning").length;
 
-  const blocking = report.checks.filter(
-    (check) => check.status === "blocking",
-  ).length;
+  const blocking =
+    report.summary?.blocking ??
+    report.checks.filter((check) => check.status === "blocking").length;
 
   const sortedChecks = [...report.checks].sort(
-    (a, b) =>
-      CHECK_ORDER[a.status as keyof typeof CHECK_ORDER] -
-      CHECK_ORDER[b.status as keyof typeof CHECK_ORDER],
+    (a, b) => CHECK_ORDER[a.status] - CHECK_ORDER[b.status],
   );
 
   const summaryItems = [
@@ -63,10 +65,7 @@ export function PreflightReport({ report }: Props) {
 
   const detectedItems = [
     ["Framework", report.configuration.framework],
-    [
-      "Package manager",
-      `${report.configuration.packageManager} · from ${report.configuration.packageManager}-lock.yaml`,
-    ],
+    ["Package manager", report.configuration.packageManager],
     ["Target", report.configuration.target],
     ["Project root", report.configuration.projectRoot],
     ["Output directory", report.configuration.outputDirectory],
@@ -197,26 +196,23 @@ export function PreflightReport({ report }: Props) {
       </Card>
 
       {/* Limitations */}
-      <Card className="min-w-0 gap-0 border-border bg-card py-0 shadow-none">
-        <CardHeader className="px-4 pt-4 pb-2 sm:px-5 sm:pt-5">
-          <CardTitle className="text-[13px] font-semibold text-foreground">
-            Limitations
-          </CardTitle>
-        </CardHeader>
+      {report.limitations && report.limitations.length > 0 && (
+        <Card className="min-w-0 gap-0 border-border bg-card py-0 shadow-none">
+          <CardHeader className="px-4 pt-4 pb-2 sm:px-5 sm:pt-5">
+            <CardTitle className="text-[13px] font-semibold text-foreground">
+              Limitations
+            </CardTitle>
+          </CardHeader>
 
-        <CardContent className="px-4 pb-4 sm:px-5 sm:pb-5">
-          <ul className="list-disc space-y-2 pl-4 text-xs leading-relaxed text-muted-foreground">
-            <li>No build or runtime validation is performed.</li>
-            <li>
-              Environment-variable usage can’t be fully inferred from source.
-            </li>
-            <li>
-              The deployment re-runs authoritative analysis on the pinned source
-              before planning and building.
-            </li>
-          </ul>
-        </CardContent>
-      </Card>
+          <CardContent className="px-4 pb-4 sm:px-5 sm:pb-5">
+            <ul className="list-disc space-y-2 pl-4 text-xs leading-relaxed text-muted-foreground">
+              {report.limitations.map((limitation, index) => (
+                <li key={`${index}-${limitation}`}>{limitation}</li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

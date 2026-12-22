@@ -11,6 +11,9 @@ type GitHubInstallResponse = {
   expires_in: number;
 };
 
+const GITHUB_INSTALL_EXPIRES_AT_KEY = "github_install_expires_at";
+const GITHUB_INSTALL_STATUS_KEY = "github_install_status";
+
 function GitHubIcon() {
   return (
     <svg viewBox="0 0 24 24" className="size-5 fill-current" aria-hidden="true">
@@ -27,6 +30,10 @@ export default function GitHubOpeningPage() {
 
     async function startInstallation() {
       try {
+        // Clear data from any previous installation attempt.
+        localStorage.removeItem(GITHUB_INSTALL_EXPIRES_AT_KEY);
+        localStorage.setItem(GITHUB_INSTALL_STATUS_KEY, "opening");
+
         const response = await apiRequest<
           GitHubInstallResponse | { data: GitHubInstallResponse }
         >("/v1/source-providers/github/connections/install", {
@@ -40,15 +47,19 @@ export default function GitHubOpeningPage() {
         if (
           !result?.installation_url ||
           !result?.expires_in ||
+          result.expires_in <= 0 ||
           !result.installation_url.startsWith("https://")
         ) {
           throw new Error("A valid GitHub installation URL was not returned.");
         }
 
-        sessionStorage.setItem(
-          "github_install_expires_at",
-          String(Date.now() + result.expires_in * 1000),
-        );
+        // Store the backend-provided expiry timestamp.
+        // localStorage is shared between tabs on the same origin.
+        const expiresAt = Date.now() + result.expires_in * 1000;
+
+        localStorage.setItem(GITHUB_INSTALL_EXPIRES_AT_KEY, String(expiresAt));
+
+        localStorage.setItem(GITHUB_INSTALL_STATUS_KEY, "waiting");
 
         await new Promise((resolve) => setTimeout(resolve, 3000));
 
@@ -57,6 +68,9 @@ export default function GitHubOpeningPage() {
         window.location.replace(result.installation_url);
       } catch (err) {
         if (!active) return;
+
+        localStorage.setItem(GITHUB_INSTALL_STATUS_KEY, "unavailable");
+        localStorage.removeItem(GITHUB_INSTALL_EXPIRES_AT_KEY);
 
         setError(
           err instanceof Error

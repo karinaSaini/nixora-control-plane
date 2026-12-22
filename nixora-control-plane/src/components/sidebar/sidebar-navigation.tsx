@@ -29,17 +29,27 @@ export function SidebarNavigation({
   onNavigate,
 }: SidebarNavigationProps) {
   return (
-    <nav aria-label="Main navigation" className="flex flex-col gap-1">
-      {sidebarNavigation.map((item) => (
-        <SidebarNavItem
-          key={item.href}
-          title={item.title}
-          href={item.href}
-          icon={icons[item.icon]}
-          collapsed={collapsed}
-          onNavigate={onNavigate}
-        />
-      ))}
+    <nav aria-label="Main navigation" className="flex w-full flex-col">
+      {!collapsed && (
+        <div className="mb-3 px-3">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/60">
+            Platform
+          </p>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-1.5">
+        {sidebarNavigation.map((item) => (
+          <SidebarNavItem
+            key={item.href}
+            title={item.title}
+            href={item.href}
+            icon={icons[item.icon]}
+            collapsed={collapsed}
+            onNavigate={onNavigate}
+          />
+        ))}
+      </div>
     </nav>
   );
 }

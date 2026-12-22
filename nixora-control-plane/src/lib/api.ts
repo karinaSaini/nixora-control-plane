@@ -147,8 +147,10 @@ export function apiUploadWithProgress<T>(
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {
-        const percentage = Math.round((event.loaded / event.total) * 100);
-        onProgress(Math.min(percentage, 100));
+        const percentage = Math.floor((event.loaded / event.total) * 100);
+
+        // 100% is reserved for successful server confirmation.
+        onProgress(Math.min(percentage, 99));
       }
     };
 

@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, AlertCircle, Loader2 } from "lucide-react";
 
 import { AppLayout } from "@/components/layout/app-layout";
+import { EditConfigurationLoadingSkeleton } from "@/components/workloads/edit-configuration-loading-skeleton";
 
 import { apiRequest, ApiError } from "@/lib/api";
 
@@ -392,41 +393,8 @@ export default function EditConfigurationPage() {
   return (
     <AppLayout>
       <div className="mx-auto flex min-h-[calc(100dvh-64px)] w-full min-w-0 max-w-5xl flex-col px-3 py-5 sm:px-5 sm:py-6 lg:px-6">
-        {/* Breadcrumb */}
-        <nav className="mb-6 flex min-w-0 flex-wrap items-center gap-2 text-xs">
-          <button
-            onClick={goBack}
-            className="cursor-pointer text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Workloads
-          </button>
-
-          <span className="text-muted-foreground/60">/</span>
-
-          <button
-            onClick={goBack}
-            className="max-w-[140px] cursor-pointer truncate text-muted-foreground transition-colors hover:text-foreground"
-          >
-            {workload?.name || workloadId}
-          </button>
-
-          <span className="text-muted-foreground/60">/</span>
-
-          <span className="text-foreground">Edit configuration</span>
-        </nav>
-
         {/* Page Header */}
         <div className="min-w-0">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={goBack}
-            className="h-auto cursor-pointer gap-2 p-0 text-sm text-muted-foreground hover:bg-transparent hover:text-foreground"
-          >
-            <ArrowLeft className="size-4" />
-            Back to workload
-          </Button>
-
           <h1 className="mt-3 text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">
             Edit configuration
           </h1>
@@ -437,12 +405,7 @@ export default function EditConfigurationPage() {
         </div>
 
         {/* Loading */}
-        {loading && (
-          <div className="mt-8 flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
-            Loading workload configuration...
-          </div>
-        )}
+        {loading && <EditConfigurationLoadingSkeleton />}
 
         {/* Load Error */}
         {!loading && loadError && (
@@ -867,14 +830,13 @@ export default function EditConfigurationPage() {
                 )}
               </Button>
 
-              <Button
+              <button
                 type="button"
-                variant="outline"
                 onClick={goBack}
-                className="h-10 w-full cursor-pointer border-border bg-background px-5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground sm:w-auto"
+                className="w-full cursor-pointer text-center text-xs font-medium text-muted-foreground transition-colors hover:text-foreground sm:w-auto"
               >
                 Cancel
-              </Button>
+              </button>
             </div>
           </>
         )}

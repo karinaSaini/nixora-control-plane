@@ -311,8 +311,6 @@ export default function UploadSourceBundlePage() {
       // Show upload success before starting verification.
       setCurrentStep("uploaded");
 
-      await sleep(4000);
-
       // Step 3: Request backend verification.
       setCurrentStep("verifying");
 

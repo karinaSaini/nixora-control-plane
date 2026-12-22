@@ -28,7 +28,7 @@ interface MeResponse {
 
 export function OverviewAccountInfo() {
   const router = useRouter();
-  const [organization, setOrganization] = useState("Loading workspace...");
+  const [organization, setOrganization] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadAccount() {
@@ -66,6 +66,19 @@ export function OverviewAccountInfo() {
 
     loadAccount();
   }, [router]);
+
+  if (organization === null) {
+    return (
+      <span
+        className="inline-flex items-center gap-2"
+        aria-label="Loading workspace"
+        aria-busy="true"
+      >
+        <span className="inline-block h-3 w-28 animate-pulse rounded bg-muted/70" />
+        <span className="inline-block h-3 w-36 animate-pulse rounded bg-muted/50" />
+      </span>
+    );
+  }
 
   return <>{organization} · Production at a glance.</>;
 }

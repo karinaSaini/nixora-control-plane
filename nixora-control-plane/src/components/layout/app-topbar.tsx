@@ -6,24 +6,18 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "@/components/providers/theme-provider";
 import { apiRequest } from "@/lib/api";
 
-import {
-  ChevronDown,
-  CircleHelp,
-  UserRound,
-  CheckCircle2,
-  Building2,
-  Menu,
-} from "lucide-react";
+import { CircleHelp, CheckCircle2, Building2, Menu } from "lucide-react";
 
 import { ProfileMenu } from "@/components/layout/profile-menu";
 
-interface AppTopbarProps {
-  onMenuClick: () => void;
-  collapsed: boolean;
-}
-
 interface MeResponse {
   data: {
+    user: {
+      id: string;
+      email: string;
+      name: string | null;
+      email_verified: boolean;
+    };
     active_organization: {
       id: string;
       name: string;
@@ -34,15 +28,24 @@ interface MeResponse {
       name: string;
       role: string;
     }[];
+    permissions: string[];
   };
 }
 
-export function AppTopbar({ onMenuClick, collapsed }: AppTopbarProps) {
+export function AppTopbar({
+  onMenuClick,
+  collapsed,
+}: {
+  onMenuClick: () => void;
+  collapsed: boolean;
+}) {
   const router = useRouter();
   const { theme } = useTheme();
 
   const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("dark");
   const [organization, setOrganization] = useState("Loading organization...");
+  const [userName, setUserName] = useState("Your Account");
+  const [userEmail, setUserEmail] = useState("");
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -54,7 +57,6 @@ export function AppTopbar({ onMenuClick, collapsed }: AppTopbarProps) {
     };
 
     updateResolvedTheme();
-
     mediaQuery.addEventListener("change", updateResolvedTheme);
 
     return () => {
@@ -63,7 +65,7 @@ export function AppTopbar({ onMenuClick, collapsed }: AppTopbarProps) {
   }, [theme]);
 
   useEffect(() => {
-    async function loadOrganization() {
+    async function loadAccount() {
       const accessToken = sessionStorage.getItem("access_token");
       const userId = sessionStorage.getItem("user_id");
 
@@ -83,16 +85,21 @@ export function AppTopbar({ onMenuClick, collapsed }: AppTopbarProps) {
           },
         );
 
+        const user = response.data.user;
         const activeOrganization =
           response.data.active_organization ?? response.data.organizations[0];
 
+        setUserName(
+          user.name?.trim() || user.email.split("@")[0] || "Your Account",
+        );
+        setUserEmail(user.email);
         setOrganization(activeOrganization?.name ?? "Your organization");
       } catch {
         setOrganization("Your organization");
       }
     }
 
-    loadOrganization();
+    loadAccount();
   }, []);
 
   const mobileLogo =
@@ -102,9 +109,17 @@ export function AppTopbar({ onMenuClick, collapsed }: AppTopbarProps) {
     router.push("/preferences");
   }
 
+  const avatarInitial = userName
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+
   return (
     <header
-      className={`fixed top-0 z-40 flex h-19 w-full items-center justify-between border-b border-border bg-sidebar px-5 transition-[left,width] duration-300 ease-in-out sm:px-6 lg:px-8 ${
+      className={`fixed top-0 z-40 flex h-[72px] w-full items-center justify-between border-b border-border bg-sidebar px-5 transition-[left,width] duration-300 ease-in-out sm:px-7 lg:px-8 ${
         collapsed
           ? "left-0 md:left-[4.75rem] md:w-[calc(100%-4.75rem)]"
           : "left-0 md:left-64 md:w-[calc(100%-16rem)]"
@@ -116,9 +131,9 @@ export function AppTopbar({ onMenuClick, collapsed }: AppTopbarProps) {
           type="button"
           onClick={onMenuClick}
           aria-label="Open sidebar"
-          className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-all duration-200 hover:bg-[#F2F2F2] hover:text-black dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground"
+          className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-200 hover:bg-accent hover:text-foreground"
         >
-          <Menu size={21} strokeWidth={1.8} />
+          <Menu size={20} strokeWidth={1.8} />
         </button>
 
         <Image
@@ -133,14 +148,18 @@ export function AppTopbar({ onMenuClick, collapsed }: AppTopbarProps) {
 
       {/* Mobile Profile */}
       <div className="md:hidden">
-        <ProfileMenu onPreferences={handlePreferences}>
+        <ProfileMenu
+          onPreferences={handlePreferences}
+          userName={userName}
+          userEmail={userEmail}
+        >
           <button
             type="button"
             aria-label="User profile"
-            title="User profile"
-            className="flex size-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#F2F2F2] hover:text-black dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground"
+            title={userName}
+            className="flex size-10 items-center justify-center rounded-full border border-[#7D57EF]/20 bg-[#7D57EF]/10 text-sm font-semibold text-[#A78BFA] transition-colors duration-200 hover:bg-[#7D57EF]/20"
           >
-            <UserRound size={18} strokeWidth={1.7} />
+            {avatarInitial}
           </button>
         </ProfileMenu>
       </div>
@@ -148,60 +167,71 @@ export function AppTopbar({ onMenuClick, collapsed }: AppTopbarProps) {
       {/* Desktop Organization */}
       <div className="hidden min-w-0 items-center md:flex">
         <div className="min-w-0">
-          <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.13em] text-muted-foreground">
+          <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">
             Current organization
           </p>
 
-          <button
-            type="button"
-            className="flex max-w-full items-center gap-2.5 text-[15px] font-medium text-foreground transition-colors hover:text-foreground/80"
-          >
+          <div className="flex min-w-0 items-center gap-2.5">
             <Building2
-              size={17}
+              size={16}
               strokeWidth={1.8}
               className="shrink-0 text-muted-foreground"
             />
 
-            <span className="truncate">{organization}</span>
-
-            <ChevronDown size={15} className="shrink-0 text-muted-foreground" />
-          </button>
+            <span className="truncate text-[14px] font-semibold tracking-[-0.01em] text-foreground">
+              {organization}
+            </span>
+          </div>
         </div>
       </div>
 
       {/* Desktop Right Section */}
-      <div className="hidden shrink-0 items-center gap-4 md:flex lg:gap-6">
-        <div className="hidden items-center gap-2.5 sm:flex">
+      <div className="hidden shrink-0 items-center gap-5 md:flex lg:gap-6">
+        {/* Environment */}
+        <div className="hidden items-center gap-2 sm:flex">
           <span className="size-2 rounded-full bg-[#7D57EF]" />
+
           <span className="text-[13px] font-medium text-muted-foreground">
             Production
           </span>
         </div>
 
+        {/* System Status */}
         <div className="hidden items-center gap-2 lg:flex">
-          <CheckCircle2 size={16} className="text-emerald-400" />
+          <CheckCircle2
+            size={16}
+            strokeWidth={1.9}
+            className="text-emerald-500"
+          />
+
           <span className="text-[13px] font-medium text-muted-foreground">
             Operational
           </span>
         </div>
 
+        {/* Help */}
         <button
           type="button"
           aria-label="Help"
           title="Help"
-          className="flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#F2F2F2] hover:text-black dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground"
+          className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors duration-200 hover:bg-accent hover:text-foreground"
         >
           <CircleHelp size={19} strokeWidth={1.8} />
         </button>
 
-        <ProfileMenu onPreferences={handlePreferences}>
+        {/* Profile */}
+        <ProfileMenu
+          onPreferences={handlePreferences}
+          userName={userName}
+          userEmail={userEmail}
+        >
           <button
             type="button"
             aria-label="User profile"
-            title="User profile"
-            className="flex size-10 cursor-pointer items-center justify-center rounded-full text-foreground transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#F2F2F2] hover:text-black dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground"
+            title={userName}
+            className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#7D57EF]/20 bg-[#7D57EF]/10 text-sm font-semibold text-[#A78BFA] transition-colors duration-200 hover:border-[#7D57EF]/40 hover:bg-[#7D57EF]/20"
           >
-            <UserRound size={18} strokeWidth={1.7} />
+            {avatarInitial}
           </button>
         </ProfileMenu>
       </div>

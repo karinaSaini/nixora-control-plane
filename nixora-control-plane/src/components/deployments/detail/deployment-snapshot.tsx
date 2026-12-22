@@ -1,21 +1,22 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 type DeploymentSnapshotProps = {
-  workloadName: string;
-  sourceType: "bundle" | "github";
-  sourceName: string;
-  sourceReference: string;
-  target: string;
-  environment: string;
-  configRevision: string;
-  requestedBy: string;
-  requestedAt: string;
-
+  workloadName?: string;
+  workloadId?: string;
+  sourceType?: "bundle" | "github";
+  sourceName?: string;
+  sourceReference?: string;
+  target?: string;
+  environment?: string;
+  configRevision?: string;
+  requestedBy?: string;
+  requestedAt?: string;
   providerProduct?: string;
   planVersion?: string;
   pinnedCommit?: string;
   sourceRef?: string;
   sourcePath?: string;
+  region?: string;
 };
 
 type SnapshotRow = {
@@ -26,6 +27,7 @@ type SnapshotRow = {
 
 export function DeploymentSnapshot({
   workloadName,
+  workloadId,
   sourceType,
   sourceName,
   sourceReference,
@@ -34,73 +36,56 @@ export function DeploymentSnapshot({
   configRevision,
   requestedBy,
   requestedAt,
-  providerProduct = "Cloudflare · product after planning",
-  planVersion = "Created during planning",
+  providerProduct,
+  planVersion,
   pinnedCommit,
   sourceRef,
   sourcePath,
+  region,
 }: DeploymentSnapshotProps) {
-  const sourceValue =
-    sourceType === "bundle"
-      ? `${sourceName} · ${sourceReference}${sourcePath ? ` · ${sourcePath}` : ""}`
-      : `GitHub · ${sourceName} @ ${sourceReference}`;
+  const sourceValue = sourceType
+    ? [
+        sourceType === "github" ? "GitHub" : "Bundle",
+        sourceName,
+        sourceReference,
+        sourcePath,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : undefined;
 
   const rows: SnapshotRow[] = [
-    {
-      label: "Workload",
-      value: workloadName,
-    },
-    {
-      label: "Environment",
-      value: environment,
-    },
-    {
-      label: "Provider / product",
-      value: providerProduct,
-    },
-    {
-      label: "Target",
-      value: target,
-    },
-    {
-      label: "Source",
-      value: sourceValue,
-      mono: true,
-    },
-    ...(sourceType === "github"
+    ...(workloadName ? [{ label: "Workload", value: workloadName }] : []),
+    ...(workloadId
+      ? [{ label: "Workload ID", value: workloadId, mono: true }]
+      : []),
+    ...(environment ? [{ label: "Environment", value: environment }] : []),
+    ...(providerProduct
+      ? [{ label: "Provider / product", value: providerProduct }]
+      : []),
+    ...(target ? [{ label: "Target", value: target }] : []),
+    ...(region ? [{ label: "Region", value: region }] : []),
+    ...(sourceValue
+      ? [{ label: "Source", value: sourceValue, mono: true }]
+      : []),
+    ...(pinnedCommit
+      ? [{ label: "Pinned commit", value: pinnedCommit, mono: true }]
+      : []),
+    ...(sourceRef
+      ? [{ label: "Source reference", value: sourceRef, mono: true }]
+      : []),
+    ...(configRevision
+      ? [{ label: "Config revision", value: configRevision }]
+      : []),
+    ...(planVersion ? [{ label: "Plan version", value: planVersion }] : []),
+    ...(requestedBy || requestedAt
       ? [
-          ...(pinnedCommit
-            ? [
-                {
-                  label: "Pinned commit",
-                  value: pinnedCommit,
-                  mono: true,
-                },
-              ]
-            : []),
-          ...(sourceRef
-            ? [
-                {
-                  label: "Source reference",
-                  value: sourceRef,
-                  mono: true,
-                },
-              ]
-            : []),
+          {
+            label: "Requested",
+            value: [requestedBy, requestedAt].filter(Boolean).join(" · "),
+          },
         ]
       : []),
-    {
-      label: "Config revision",
-      value: configRevision,
-    },
-    {
-      label: "Plan version",
-      value: planVersion,
-    },
-    {
-      label: "Requested",
-      value: `${requestedBy} · ${requestedAt}`,
-    },
   ];
 
   return (
@@ -112,26 +97,32 @@ export function DeploymentSnapshot({
       </CardHeader>
 
       <CardContent className="px-4 py-1 sm:px-5">
-        <div className="divide-y divide-border">
-          {rows.map((row) => (
-            <div
-              key={row.label}
-              className="grid min-w-0 grid-cols-1 gap-1.5 py-3 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] sm:items-start sm:gap-4"
-            >
-              <p className="text-xs font-medium text-muted-foreground">
-                {row.label}
-              </p>
-
-              <p
-                className={`min-w-0 wrap-break-word text-xs leading-relaxed text-card-foreground sm:text-right ${
-                  row.mono ? "font-mono wrap-anywhere" : "wrap-anywhere"
-                }`}
+        {rows.length > 0 ? (
+          <div className="divide-y divide-border">
+            {rows.map((row) => (
+              <div
+                key={row.label}
+                className="grid min-w-0 grid-cols-1 gap-1.5 py-3 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] sm:items-start sm:gap-4"
               >
-                {row.value}
-              </p>
-            </div>
-          ))}
-        </div>
+                <p className="text-xs font-medium text-muted-foreground">
+                  {row.label}
+                </p>
+
+                <p
+                  className={`min-w-0 wrap-break-word text-xs leading-relaxed text-card-foreground sm:text-right ${
+                    row.mono ? "font-mono wrap-anywhere" : "wrap-anywhere"
+                  }`}
+                >
+                  {row.value}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="py-4 text-xs text-muted-foreground">
+            Deployment snapshot information is not available.
+          </p>
+        )}
       </CardContent>
     </Card>
   );

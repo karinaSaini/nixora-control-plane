@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState, Suspense } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Clock3 } from "lucide-react";
 
@@ -12,108 +12,197 @@ import {
   DeploymentWorkload,
   type WorkloadDetails,
 } from "@/components/deployments/deployment-workload";
-import { DeploymentServiceError } from "@/components/deployments/deployment-service-error";
 
 import {
   DeploymentSource,
   type SourceType,
   type BundleSource,
-  type GitHubSource,
 } from "@/components/deployments/deployment-source";
 
 import { DeploymentOptions } from "@/components/deployments/deployment-options";
+import { apiRequest } from "@/lib/api";
 
-export default function NewDeploymentPage() {
+type ApiWorkload = {
+  id: string;
+  name: string;
+  slug: string;
+  type: string;
+  environment: string;
+  provider: string | null;
+  runtime_target: string | null;
+  metadata: Record<string, unknown>;
+  status: "active" | "archived";
+  config_revision: number;
+  latest_deployment_id: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  archived_at?: string | null;
+};
+
+type ApiSourceBundle = {
+  id: string;
+  workload_id: string;
+  filename: string | null;
+  checksum_sha256: string | null;
+  project_root: string | null;
+  size_bytes: number | null;
+  uploaded_fields: {
+    content_type: string | null;
+    manifest: Record<string, unknown>;
+    client_metadata: Record<string, unknown>;
+  } | null;
+  status: string;
+  retryable: boolean;
+  failure: {
+    code: string;
+    message: string;
+  } | null;
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+type GetWorkloadResponse = {
+  data: {
+    workload: ApiWorkload;
+  };
+};
+
+type GetSourceBundleResponse = {
+  data: {
+    source_bundle: ApiSourceBundle;
+  };
+};
+
+function formatLabel(value: string | null) {
+  if (!value) return "Not configured";
+
+  return value
+    .split(/[_\s-]+/)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function NewDeploymentContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
-  // Temporary UI preview.
-  // Replace with the actual API 503 error state during integration.
-  const [isServiceUnavailable] = useState(true);
+  const workloadId = searchParams.get("workload_id");
+  const sourceBundleId = searchParams.get("source_bundle_id");
 
-  // Selected workload data.
-  // Replace this static preview data with the workload API response later.
-  const workload: WorkloadDetails = {
-    name: "storefront",
-    environment: "Production",
-    provider: "Cloudflare",
-    runtime: "Static site",
-    revision: "Revision 4",
-  };
+  const [workload, setWorkload] = useState<WorkloadDetails | null>(null);
+  const [bundle, setBundle] = useState<BundleSource | null>(null);
 
-  // Available source data.
-  // Replace with verified bundles returned by the backend.
-  const bundle: BundleSource = {
-    id: "bnd_0051",
-    fileName: "storefront-2026-11-02.zip",
-    rootDirectory: "apps/storefront",
-    checksum: "e41b9d2...1f4a",
-    verified: true,
-  };
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
 
-  // Deployment source selection.
   const [sourceType, setSourceType] = useState<SourceType>("bundle");
 
-  // GitHub connection status.
-  // Backend OAuth integration will provide this status later.
-  const [githubConnected] = useState(true);
-
-  const githubSource: GitHubSource | null = {
-    account: "@meridian-labs",
-    repository: "meridian-labs/storefront",
-    commitMessage: "Fix hero image loading",
-    committedAt: "Nov 2, 2026 · 09:12 UTC",
-    sha: "3f9a1c2e8b7d4f60a1c95e2d7b3f08c4a6e19d27",
-    branch: "main",
-    deploysTo: "storefront · Production",
-    sourceReferenceId: "src_0102",
-    fingerprint: "github:784512309@3f9a1c2",
-  };
-
-  // Advanced option values.
   const [target, setTarget] = useState("auto");
   const [framework, setFramework] = useState("Vite");
   const [outputDirectory, setOutputDirectory] = useState("dist");
 
+  const fetchDeploymentContext = useCallback(async () => {
+    if (!workloadId || !sourceBundleId) {
+      setError("Workload ID or source bundle ID is missing.");
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setWorkload(null);
+    setBundle(null);
+
+    try {
+      const [workloadResponse, bundleResponse] = await Promise.all([
+        apiRequest<GetWorkloadResponse>(
+          `/v1/workloads/${encodeURIComponent(workloadId)}`,
+          { method: "GET" },
+        ),
+        apiRequest<GetSourceBundleResponse>(
+          `/v1/source-bundles/${encodeURIComponent(sourceBundleId)}`,
+          { method: "GET" },
+        ),
+      ]);
+
+      const apiWorkload = workloadResponse.data.workload;
+      const apiBundle = bundleResponse.data.source_bundle;
+
+      if (apiWorkload.id !== workloadId) {
+        throw new Error("The server returned an unexpected workload.");
+      }
+
+      if (apiBundle.id !== sourceBundleId) {
+        throw new Error("The server returned an unexpected source bundle.");
+      }
+
+      if (apiBundle.workload_id !== apiWorkload.id) {
+        throw new Error(
+          "The selected source bundle does not belong to this workload.",
+        );
+      }
+
+      if (apiWorkload.status !== "active") {
+        throw new Error("This workload is not active and cannot be deployed.");
+      }
+
+      if (apiBundle.status !== "verified") {
+        throw new Error(
+          `This source bundle is not verified. Current status: ${apiBundle.status}.`,
+        );
+      }
+
+      setWorkload({
+        name: apiWorkload.name,
+        environment: formatLabel(apiWorkload.environment),
+        provider: formatLabel(apiWorkload.provider),
+        runtime: formatLabel(apiWorkload.runtime_target),
+        revision: `Revision ${apiWorkload.config_revision}`,
+      });
+
+      setBundle({
+        id: apiBundle.id,
+        fileName: apiBundle.filename ?? "Unnamed bundle",
+        rootDirectory: apiBundle.project_root ?? ".",
+        checksum: apiBundle.checksum_sha256 ?? "Unavailable",
+        verified: true,
+      });
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load deployment details.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [workloadId, sourceBundleId]);
+
+  useEffect(() => {
+    fetchDeploymentContext();
+  }, [fetchDeploymentContext, retryCount]);
+
   const cardClass =
     "rounded-xl border border-border bg-card text-card-foreground shadow-none";
 
-  const sourceReady =
-    sourceType === "bundle"
-      ? bundle.verified
-      : githubConnected && Boolean(githubSource);
+  const sourceReady = sourceType === "bundle" && bundle?.verified === true;
 
-  const sourceIdentifier =
-    sourceType === "bundle" ? "source_bundle_id" : "github_source_reference_id";
+  const handleCreateDeployment = () => {
+    if (!sourceReady || !workloadId || !sourceBundleId) return;
+
+    const query = new URLSearchParams({
+      workload_id: workloadId,
+      source_bundle_id: sourceBundleId,
+    });
+
+    router.push(`/deployments/new/pre-flight?${query.toString()}`);
+  };
 
   return (
     <AppLayout>
       <section className="mx-auto flex min-h-[calc(100dvh-64px)] w-full max-w-[1600px] flex-col px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <div className="w-full">
-          {/* Breadcrumb */}
-          <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <Link
-              href="/workloads"
-              className="transition-colors hover:text-foreground"
-            >
-              Workloads
-            </Link>
-
-            <span>/</span>
-            <span>{workload.name}</span>
-            <span>/</span>
-
-            <Link
-              href="/deployments"
-              className="transition-colors hover:text-foreground"
-            >
-              Deployments
-            </Link>
-
-            <span>/</span>
-            <span className="font-medium text-foreground">New</span>
-          </div>
-
-          {/* Header */}
           <header className="mb-6">
             <h1 className="app-page-heading text-2xl font-semibold tracking-tight sm:text-[28px]">
               New deployment
@@ -124,108 +213,130 @@ export default function NewDeploymentPage() {
             </p>
           </header>
 
-          {/* Service unavailable error */}
-          {isServiceUnavailable && <DeploymentServiceError />}
+          {loading ? (
+            <div className="flex min-h-[50vh] items-center justify-center">
+              <p className="text-sm text-muted-foreground">
+                Loading workload and source bundle...
+              </p>
+            </div>
+          ) : error ? (
+            <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-4">
+              <p className="max-w-lg text-center text-sm text-destructive">
+                {error}
+              </p>
 
-          {/* Main layout */}
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_350px] lg:gap-5">
-            {/* Left column */}
-            <div className="min-w-0 space-y-4 sm:space-y-5">
-              <DeploymentWorkload workload={workload} />
+              <button
+                type="button"
+                onClick={() => setRetryCount((count) => count + 1)}
+                className="rounded-md border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted"
+              >
+                Try again
+              </button>
 
-              <DeploymentSource
-                sourceType={sourceType}
-                onSourceTypeChange={setSourceType}
-                bundle={bundle}
-                githubConnected={githubConnected}
-                githubSource={githubSource}
-              />
+              <Link
+                href="/deployments"
+                className="text-sm text-muted-foreground hover:text-foreground"
+              >
+                Back to deployments
+              </Link>
+            </div>
+          ) : workload && bundle ? (
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_350px] lg:gap-5">
+              <div className="min-w-0 space-y-4 sm:space-y-5">
+                <DeploymentWorkload workload={workload} />
 
-              <DeploymentOptions
-                target={target}
-                onTargetChange={setTarget}
-                framework={framework}
-                onFrameworkChange={setFramework}
-                outputDirectory={outputDirectory}
-                onOutputDirectoryChange={setOutputDirectory}
-              />
+                <DeploymentSource
+                  sourceType={sourceType}
+                  onSourceTypeChange={setSourceType}
+                  bundle={bundle}
+                  githubConnected={false}
+                  githubSource={null}
+                />
 
-              {/* Production approval */}
-              <Card className="rounded-xl border border-[#F5A524]/20 bg-[#FFF6E5] text-[#9A5B00] shadow-none dark:border-[#F5A524]/20 dark:bg-[#1F1607] dark:text-[#F5A524]">
-                <CardContent className="p-4">
-                  <div className="flex items-start gap-3">
-                    <Clock3 className="mt-0.5 size-4 shrink-0 text-[#9A5B00] dark:text-[#F5A524]" />
+                <DeploymentOptions
+                  target={target}
+                  onTargetChange={setTarget}
+                  framework={framework}
+                  onFrameworkChange={setFramework}
+                  outputDirectory={outputDirectory}
+                  onOutputDirectoryChange={setOutputDirectory}
+                />
 
-                    <div>
-                      <p className="text-[13px] font-semibold text-[#9A5B00] dark:text-[#F5A524]">
-                        Production deployments wait for approval
-                      </p>
+                <Card className="rounded-xl border border-[#F5A524]/20 bg-[#FFF6E5] text-[#9A5B00] shadow-none dark:border-[#F5A524]/20 dark:bg-[#1F1607] dark:text-[#F5A524]">
+                  <CardContent className="p-4">
+                    <div className="flex items-start gap-3">
+                      <Clock3 className="mt-0.5 size-4 shrink-0 text-[#9A5B00] dark:text-[#F5A524]" />
 
-                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                        After you create it, an eligible admin other than you
-                        must approve before analysis and build start.
-                      </p>
+                      <div>
+                        <p className="text-[13px] font-semibold text-[#9A5B00] dark:text-[#F5A524]">
+                          Production deployments wait for approval
+                        </p>
+
+                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                          After you create it, an eligible admin other than you
+                          must approve before analysis and build start.
+                        </p>
+                      </div>
                     </div>
+                  </CardContent>
+                </Card>
+
+                <div className="flex flex-wrap items-center gap-5 pt-0.5">
+                  <button
+                    type="button"
+                    disabled={!sourceReady}
+                    onClick={handleCreateDeployment}
+                    className="btn-primary flex h-10 cursor-pointer items-center justify-center px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Run pre-flight checks
+                  </button>
+
+                  <Link
+                    href="/deployments"
+                    className="cursor-pointer text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    Cancel
+                  </Link>
+                </div>
+              </div>
+
+              <Card className={`${cardClass} lg:sticky lg:top-6`}>
+                <CardContent className="p-4 sm:p-5">
+                  <h2 className="text-[15px] font-semibold text-card-foreground">
+                    Request
+                  </h2>
+
+                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                    POST /v1/preflights creates a pre-deployment analysis for
+                    the selected workload and verified source bundle.
+                  </p>
+
+                  <div className="mt-3 space-y-1 wrap-break-word rounded-lg border border-border bg-muted p-3 font-mono text-[11px] leading-relaxed text-muted-foreground">
+                    <p>workload_id</p>
+                    <p>{workloadId}</p>
+                    <p className="pt-2">source_bundle_id</p>
+                    <p>{bundle.id}</p>
                   </div>
                 </CardContent>
               </Card>
-
-              {/* Actions */}
-              <div className="flex flex-wrap items-center gap-5 pt-0.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!sourceReady) return;
-
-                    router.push("/deployments/new/pre-flight");
-                  }}
-                  className="btn-primary flex h-10 cursor-pointer items-center justify-center px-4 py-2 text-sm font-medium"
-                >
-                  {isServiceUnavailable
-                    ? "Run pre-flight checks"
-                    : "Create deployment"}
-                </button>
-
-                <Link
-                  href="/deployments"
-                  className="cursor-pointer text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  Cancel
-                </Link>
-              </div>
             </div>
-
-            {/* Request Preview */}
-            <Card className={`${cardClass} lg:sticky lg:top-6`}>
-              <CardContent className="p-4 sm:p-5">
-                <h2 className="text-[15px] font-semibold text-card-foreground">
-                  Request
-                </h2>
-
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                  POST /v1/deployments with an Idempotency-Key. A 202 response
-                  opens the deployment detail in awaiting_approval.
-                </p>
-
-                <div className="mt-3 space-y-1 wrap-break-word rounded-lg border border-border bg-muted p-3 font-mono text-[11px] leading-relaxed text-muted-foreground">
-                  <p>workload_id</p>
-                  <p>{sourceReady ? sourceIdentifier : "source · pending"}</p>
-                  <p>options.frontend.target</p>
-                  <p>options.frontend.framework</p>
-                  <p>options.frontend.output_directory</p>
-                </div>
-
-                {sourceType === "github" && (
-                  <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
-                    Exactly one source is sent. source_bundle_id is omitted when
-                    a GitHub reference is used.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
+          ) : null}
         </div>
       </section>
     </AppLayout>
+  );
+}
+
+export default function NewDeploymentPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground">
+          Loading deployment setup...
+        </div>
+      }
+    >
+      <NewDeploymentContent />
+    </Suspense>
   );
 }

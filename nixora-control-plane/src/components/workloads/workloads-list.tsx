@@ -13,13 +13,16 @@ import {
   MoreHorizontal,
   Search,
   Settings2,
+  CircleCheck,
+  Layers3,
 } from "lucide-react";
 
 import { apiRequest } from "@/lib/api";
-import type { Workload } from "@/lib/data/workloads";
+import type { Workload } from "@/lib/types/workload";
 import { ArchiveWorkloadDialog } from "./archive-workload-dialog";
 import { WorkloadsToolbar } from "./workloads-toolbar";
 import { WorkloadsErrorState } from "./workloads-unavailable";
+import { WorkloadsLoadingSkeleton } from "./workloads-loading-skeleton";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -157,8 +160,6 @@ function mapApiWorkload(item: ApiWorkload): Workload {
     status: item.status === "archived" ? "Archived" : "Ready",
     configurationRevision: item.config_revision,
     archivedAt: item.archived_at ?? undefined,
-    hasRetainedDeploymentHistory: false,
-    hasRetainedSourceHistory: false,
   };
 }
 
@@ -380,13 +381,8 @@ export function WorkloadsList({ showError }: { showError: boolean }) {
   function editConfiguration(id: string) {
     router.push(`/workloads/${id}/configuration/edit`);
   }
-
   if (isLoading) {
-    return (
-      <div className="flex min-h-60 items-center justify-center">
-        <p className="app-table-muted text-sm">Loading workloads...</p>
-      </div>
-    );
+    return <WorkloadsLoadingSkeleton />;
   }
 
   if (loadError) {
@@ -549,7 +545,7 @@ export function WorkloadsList({ showError }: { showError: boolean }) {
                   {visibleWorkloads.length === 0 && (
                     <TableRow className="bg-transparent hover:bg-transparent">
                       <TableCell colSpan={8} className="h-40 text-center">
-                        <EmptyState />
+                        <EmptyState isFiltered={workloads.length > 0} />
                       </TableCell>
                     </TableRow>
                   )}
@@ -646,7 +642,7 @@ export function WorkloadsList({ showError }: { showError: boolean }) {
           {visibleWorkloads.length === 0 && (
             <Card className="rounded-xl">
               <CardContent className="px-4 py-10 text-center">
-                <EmptyState />
+                <EmptyState isFiltered={workloads.length > 0} />
               </CardContent>
             </Card>
           )}
@@ -721,17 +717,23 @@ function WorkloadStatus({ status }: { status: "Ready" | "Archived" }) {
   const isReady = status === "Ready";
 
   return (
-    <span className="app-status-text inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[11px] font-medium sm:text-xs">
-      <span
-        className={`size-1.5 shrink-0 rounded-full sm:size-2 ${
-          isReady ? "bg-(--status-success)" : "bg-(--status-neutral)"
-        }`}
-      />
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${
+        isReady
+          ? "bg-emerald-500/10 text-emerald-400"
+          : "bg-muted/70 text-muted-foreground"
+      }`}
+    >
+      {isReady ? (
+        <CircleCheck className="size-3" />
+      ) : (
+        <Archive className="size-3" />
+      )}
+
       {status}
     </span>
   );
 }
-
 /* Workload actions */
 
 function WorkloadActions({
@@ -819,15 +821,31 @@ function RecordInfo({ total }: { total: number }) {
 
 /* Empty state */
 
-function EmptyState() {
+function EmptyState({ isFiltered }: { isFiltered: boolean }) {
+  if (isFiltered) {
+    return (
+      <>
+        <Search className="app-empty-icon mx-auto mb-2 size-5" />
+
+        <p className="app-empty-title text-sm font-medium">
+          No workloads found
+        </p>
+
+        <p className="app-empty-description mt-1 text-xs">
+          Try adjusting your search or filters.
+        </p>
+      </>
+    );
+  }
+
   return (
     <>
-      <Search className="app-empty-icon mx-auto mb-2 size-5" />
+      <Layers3 className="app-empty-icon mx-auto mb-3 size-6" />
 
-      <p className="app-empty-title text-sm font-medium">No workloads found</p>
+      <p className="app-empty-title text-sm font-medium">No workloads yet</p>
 
       <p className="app-empty-description mt-1 text-xs">
-        Try adjusting your search or filters.
+        Your workloads will appear here once you create your first workload.
       </p>
     </>
   );

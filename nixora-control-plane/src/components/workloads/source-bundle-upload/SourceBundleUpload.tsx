@@ -2,7 +2,6 @@
 
 import type { ChangeEvent, RefObject } from "react";
 import {
-  AlertCircle,
   CheckCircle2,
   FileArchive,
   Folder,

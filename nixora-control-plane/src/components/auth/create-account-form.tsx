@@ -52,6 +52,7 @@ export function CreateAccountForm() {
   const [referralCodeFromUrl] = useState(
     () => searchParams.get("referral_code") ?? "",
   );
+
   const [signupPath, setSignupPath] = useState<SignupPath>(
     searchParams.get("flow") === "invitation" || Boolean(invitationTokenFromUrl)
       ? "invitation"
@@ -85,13 +86,9 @@ export function CreateAccountForm() {
 
     const formData = new FormData(event.currentTarget);
 
-    // Referral API integration will be added separately.
-    if (signupPath === "referral") {
-      setError("Referral signup API integration is not connected yet.");
-      return;
-    }
-
     setIsSubmitting(true);
+
+    const referralCode = String(formData.get("referralCode") ?? "").trim();
 
     const requestBody = {
       email: String(formData.get("email") ?? "").trim(),
@@ -100,16 +97,22 @@ export function CreateAccountForm() {
       client_type: "web",
       accept_terms: formData.get("terms") === "on",
 
-      ...(signupPath === "organization"
+      ...(signupPath === "invitation"
         ? {
+            invitation_token: invitationToken.trim(),
+          }
+        : {
             organization: {
               name: String(formData.get("organizationName") ?? "").trim(),
               slug: String(formData.get("organizationSlug") ?? "").trim(),
             },
-          }
-        : {
-            invitation_token: invitationToken.trim(),
           }),
+
+      ...(signupPath === "referral" && referralCode
+        ? {
+            referral_code: referralCode,
+          }
+        : {}),
     };
 
     try {
@@ -160,7 +163,6 @@ export function CreateAccountForm() {
   return (
     <Card className="w-full border border-border bg-card shadow-none">
       <CardContent className="p-6 sm:p-8">
-        {/* Heading */}
         <div>
           <h1 className="text-[30px] font-semibold leading-[1.2] tracking-[-0.03em] text-card-foreground sm:text-[36px]">
             Your next release starts here
@@ -172,7 +174,6 @@ export function CreateAccountForm() {
         </div>
 
         <form onSubmit={handleSubmit} className="mt-8">
-          {/* Common fields */}
           <div className="space-y-5">
             <div className="space-y-2">
               <Label
@@ -264,7 +265,6 @@ export function CreateAccountForm() {
             </div>
           </div>
 
-          {/* Signup path */}
           <div className="mt-8">
             <div className="grid grid-cols-3 rounded-lg border border-border bg-background p-1">
               <button
@@ -317,7 +317,6 @@ export function CreateAccountForm() {
             </div>
           </div>
 
-          {/* Organization fields */}
           {(signupPath === "organization" || signupPath === "referral") && (
             <div className="mt-6 space-y-5">
               <div className="space-y-2">
@@ -366,7 +365,6 @@ export function CreateAccountForm() {
             </div>
           )}
 
-          {/* Invitation field */}
           {signupPath === "invitation" && (
             <div className="mt-6 space-y-2">
               <Label
@@ -394,7 +392,6 @@ export function CreateAccountForm() {
             </div>
           )}
 
-          {/* Referral field */}
           {signupPath === "referral" && (
             <ReferralSignup
               initialReferralCode={referralCodeFromUrl}
@@ -402,7 +399,6 @@ export function CreateAccountForm() {
             />
           )}
 
-          {/* Terms */}
           <label className="mt-6 flex cursor-pointer items-start gap-2.5 text-xs leading-5 text-foreground">
             <input
               type="checkbox"
@@ -430,7 +426,6 @@ export function CreateAccountForm() {
             </span>
           </label>
 
-          {/* API Error */}
           {error && (
             <div
               role="alert"
@@ -440,7 +435,6 @@ export function CreateAccountForm() {
             </div>
           )}
 
-          {/* Submit */}
           <Button
             type="submit"
             disabled={isSubmitting}
@@ -461,7 +455,6 @@ export function CreateAccountForm() {
             </p>
           )}
 
-          {/* Sign in link */}
           <div className="mt-6 border-t border-border pt-5">
             <p className="text-xs text-muted-foreground">
               Already registered?{" "}
@@ -475,7 +468,6 @@ export function CreateAccountForm() {
             </p>
           </div>
 
-          {/* Footer */}
           <p className="mt-6 text-center text-[11px] text-muted-foreground">
             © 2026 Nixora · Privacy · Terms
           </p>

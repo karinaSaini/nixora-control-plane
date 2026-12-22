@@ -158,19 +158,8 @@ export default function ApprovalReviewPage() {
   return (
     <AppLayout>
       <section className="mx-auto w-full max-w-[1600px] space-y-6 px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
-        {/* Back navigation */}
-        <div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleBackToDeployment}
-            className="-ml-2 gap-2 text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="size-4" />
-            Back to deployment
-          </Button>
-        </div>
+
+
 
         {/* Preview control */}
         <div className="flex flex-col gap-3 rounded-lg border border-dashed border-border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">

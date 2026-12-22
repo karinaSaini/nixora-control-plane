@@ -39,7 +39,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         {/* Fixed global footer */}
         <div
           className={`fixed bottom-0 left-0 right-0 z-30 h-14 border-t border-border bg-sidebar px-5 sm:px-6 lg:px-8 transition-[left] duration-300 ease-in-out ${
-            collapsed ? "md:left-[4.75rem]" : "md:left-64"
+            collapsed ? "md:left-19" : "md:left-64"
           }`}
         >
           <ConsoleFooter />
