@@ -20,7 +20,11 @@ interface OrganizationResponse {
   };
 }
 
-export function OrganizationOverview() {
+export function OrganizationOverview({
+  onLoadingChange,
+}: {
+  onLoadingChange: (loading: boolean) => void;
+}) {
   const router = useRouter();
 
   const [organization, setOrganization] = useState<Organization | null>(null);
@@ -38,6 +42,7 @@ export function OrganizationOverview() {
 
       if (!organizationId) {
         setLoading(false);
+        onLoadingChange(false);
         return;
       }
 
@@ -54,11 +59,12 @@ export function OrganizationOverview() {
         console.error("Failed to load organization:", error);
       } finally {
         setLoading(false);
+        onLoadingChange(false);
       }
     }
 
     loadOrganization();
-  }, [router]);
+  }, [router, onLoadingChange]);
 
   const details = [
     {

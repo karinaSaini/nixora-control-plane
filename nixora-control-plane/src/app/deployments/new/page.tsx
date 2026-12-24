@@ -21,55 +21,43 @@ import {
 
 import { DeploymentOptions } from "@/components/deployments/deployment-options";
 import { apiRequest } from "@/lib/api";
+import { fetchAllApiWorkloads, type ApiWorkload } from "@/lib/api/workloads";
 
-type ApiWorkload = {
-  id: string;
-  name: string;
-  slug: string;
-  type: string;
-  environment: string;
-  provider: string | null;
-  runtime_target: string | null;
-  metadata: Record<string, unknown>;
-  status: "active" | "archived";
-  config_revision: number;
-  latest_deployment_id: string | null;
-  created_at: string | null;
-  updated_at: string | null;
-  archived_at?: string | null;
-};
+import {
+  DeploymentSourceSelector,
+  type ApiSourceBundle,
+} from "@/components/deployments/new-deployment/deployment-source-selector";
 
-type ApiSourceBundle = {
-  id: string;
-  workload_id: string;
-  filename: string | null;
-  checksum_sha256: string | null;
-  project_root: string | null;
-  size_bytes: number | null;
-  uploaded_fields: {
-    content_type: string | null;
-    manifest: Record<string, unknown>;
-    client_metadata: Record<string, unknown>;
-  } | null;
-  status: string;
-  retryable: boolean;
-  failure: {
-    code: string;
-    message: string;
-  } | null;
-  created_at: string | null;
-  updated_at: string | null;
+type SourceBundlesResponse = {
+  data: {
+    workload_id: string;
+    source_bundles: ApiSourceBundle[];
+    pagination: {
+      limit: number;
+      offset: number;
+      has_more: boolean;
+    };
+  };
 };
 
 type GetWorkloadResponse = {
   data: {
-    workload: ApiWorkload;
+    workload: ApiWorkload & {
+      metadata: Record<string, unknown>;
+    };
   };
 };
 
 type GetSourceBundleResponse = {
   data: {
-    source_bundle: ApiSourceBundle;
+    source_bundle: {
+      id: string;
+      workload_id: string;
+      filename: string | null;
+      checksum_sha256: string | null;
+      project_root: string | null;
+      status: string;
+    };
   };
 };
 
@@ -89,6 +77,9 @@ function NewDeploymentContent() {
   const workloadId = searchParams.get("workload_id");
   const sourceBundleId = searchParams.get("source_bundle_id");
 
+  const hasPreselectedContext = Boolean(workloadId && sourceBundleId);
+  const hasPartialContext = Boolean(workloadId) !== Boolean(sourceBundleId);
+
   const [workload, setWorkload] = useState<WorkloadDetails | null>(null);
   const [bundle, setBundle] = useState<BundleSource | null>(null);
 
@@ -96,15 +87,145 @@ function NewDeploymentContent() {
   const [error, setError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
 
+  const [selectionWorkloads, setSelectionWorkloads] = useState<ApiWorkload[]>(
+    [],
+  );
+  const [selectedWorkloadId, setSelectedWorkloadId] = useState("");
+  const [selectionBundles, setSelectionBundles] = useState<ApiSourceBundle[]>(
+    [],
+  );
+  const [selectedBundleId, setSelectedBundleId] = useState("");
+  const [selectionLoading, setSelectionLoading] = useState(true);
+  const [bundleLoading, setBundleLoading] = useState(false);
+  const [selectionError, setSelectionError] = useState("");
+  const [selectionRetryCount, setSelectionRetryCount] = useState(0);
+
   const [sourceType, setSourceType] = useState<SourceType>("bundle");
 
   const [target, setTarget] = useState("auto");
   const [framework, setFramework] = useState("Vite");
   const [outputDirectory, setOutputDirectory] = useState("dist");
 
+  // Load active workloads when the page is opened without preselected IDs.
+  useEffect(() => {
+    if (hasPreselectedContext || hasPartialContext) return;
+
+    let cancelled = false;
+
+    async function loadWorkloads() {
+      try {
+        setSelectionLoading(true);
+        setSelectionError("");
+
+        const response = await fetchAllApiWorkloads();
+
+        if (!cancelled) {
+          setSelectionWorkloads(
+            response.filter((item) => item.status === "active"),
+          );
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setSelectionError(
+            err instanceof Error ? err.message : "Unable to load workloads.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setSelectionLoading(false);
+        }
+      }
+    }
+
+    loadWorkloads();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hasPreselectedContext, hasPartialContext, selectionRetryCount]);
+
+  // Load source bundles for the selected workload.
+  useEffect(() => {
+    if (!selectedWorkloadId || hasPreselectedContext || hasPartialContext) {
+      setSelectionBundles([]);
+      setSelectedBundleId("");
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadBundles() {
+      try {
+        setBundleLoading(true);
+        setSelectionError("");
+        setSelectionBundles([]);
+        setSelectedBundleId("");
+
+        const allBundles: ApiSourceBundle[] = [];
+        const limit = 100;
+        let offset = 0;
+        let hasMore = true;
+
+        while (hasMore) {
+          const response = await apiRequest<SourceBundlesResponse>(
+            `/v1/source-bundles?workload_id=${encodeURIComponent(selectedWorkloadId)}&limit=${limit}&offset=${offset}`,
+            { method: "GET" },
+          );
+
+          if (cancelled) return;
+
+          if (response.data.workload_id !== selectedWorkloadId) {
+            throw new Error(
+              "The server returned bundles for an unexpected workload.",
+            );
+          }
+
+          allBundles.push(...response.data.source_bundles);
+
+          hasMore = response.data.pagination.has_more;
+          offset += response.data.pagination.limit;
+
+          if (response.data.source_bundles.length === 0) {
+            break;
+          }
+        }
+
+        if (!cancelled) {
+          setSelectionBundles(allBundles);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setSelectionError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load source bundles.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setBundleLoading(false);
+        }
+      }
+    }
+
+    loadBundles();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    selectedWorkloadId,
+    hasPreselectedContext,
+    hasPartialContext,
+    selectionRetryCount,
+  ]);
+
+  // Existing flow: validate workload and verified bundle by their IDs.
   const fetchDeploymentContext = useCallback(async () => {
-    if (!workloadId || !sourceBundleId) {
-      setError("Workload ID or source bundle ID is missing.");
+    if (!hasPreselectedContext) {
+      if (hasPartialContext) {
+        setError("Both workload ID and source bundle ID are required.");
+      }
       setLoading(false);
       return;
     }
@@ -117,11 +238,11 @@ function NewDeploymentContent() {
     try {
       const [workloadResponse, bundleResponse] = await Promise.all([
         apiRequest<GetWorkloadResponse>(
-          `/v1/workloads/${encodeURIComponent(workloadId)}`,
+          `/v1/workloads/${encodeURIComponent(workloadId!)}`,
           { method: "GET" },
         ),
         apiRequest<GetSourceBundleResponse>(
-          `/v1/source-bundles/${encodeURIComponent(sourceBundleId)}`,
+          `/v1/source-bundles/${encodeURIComponent(sourceBundleId!)}`,
           { method: "GET" },
         ),
       ]);
@@ -177,16 +298,39 @@ function NewDeploymentContent() {
     } finally {
       setLoading(false);
     }
-  }, [workloadId, sourceBundleId]);
+  }, [workloadId, sourceBundleId, hasPreselectedContext, hasPartialContext]);
 
   useEffect(() => {
     fetchDeploymentContext();
   }, [fetchDeploymentContext, retryCount]);
 
+  const verifiedBundles = selectionBundles.filter(
+    (item) => item.status === "verified",
+  );
+
+  const selectedWorkload = selectionWorkloads.find(
+    (item) => item.id === selectedWorkloadId,
+  );
+
   const cardClass =
     "rounded-xl border border-border bg-card text-card-foreground shadow-none";
 
   const sourceReady = sourceType === "bundle" && bundle?.verified === true;
+
+  const handleContinueSelection = () => {
+    const selectedBundle = verifiedBundles.find(
+      (item) => item.id === selectedBundleId,
+    );
+
+    if (!selectedWorkload || !selectedBundle) return;
+
+    const query = new URLSearchParams({
+      workload_id: selectedWorkload.id,
+      source_bundle_id: selectedBundle.id,
+    });
+
+    router.push(`/deployments/new?${query.toString()}`);
+  };
 
   const handleCreateDeployment = () => {
     if (!sourceReady || !workloadId || !sourceBundleId) return;
@@ -213,7 +357,26 @@ function NewDeploymentContent() {
             </p>
           </header>
 
-          {loading ? (
+          {!hasPreselectedContext && !hasPartialContext ? (
+            <DeploymentSourceSelector
+              workloads={selectionWorkloads}
+              selectedWorkloadId={selectedWorkloadId}
+              bundles={selectionBundles}
+              selectedBundleId={selectedBundleId}
+              selectionLoading={selectionLoading}
+              bundleLoading={bundleLoading}
+              error={selectionError}
+              onWorkloadChange={(id) => {
+                setSelectedWorkloadId(id);
+                setSelectedBundleId("");
+                setSelectionBundles([]);
+                setSelectionError("");
+              }}
+              onBundleChange={setSelectedBundleId}
+              onRetry={() => setSelectionRetryCount((count) => count + 1)}
+              onContinue={handleContinueSelection}
+            />
+          ) : loading ? (
             <div className="flex min-h-[50vh] items-center justify-center">
               <p className="text-sm text-muted-foreground">
                 Loading workload and source bundle...

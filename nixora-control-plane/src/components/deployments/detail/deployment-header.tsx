@@ -44,6 +44,7 @@ type DeploymentHeaderProps = {
   onReviewApproval?: () => void;
   onCancelDeployment?: () => void;
   onCreateDeployment?: () => void;
+  onRollback?: () => void;
 };
 
 const statusConfig: Record<
@@ -132,6 +133,7 @@ export function DeploymentHeader({
   onReviewApproval,
   onCancelDeployment,
   onCreateDeployment,
+  onRollback,
 }: DeploymentHeaderProps) {
   const [copiedId, setCopiedId] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
@@ -304,6 +306,16 @@ export function DeploymentHeader({
                 </a>
               </Button>
             </>
+          )}
+          {isSuccess && onRollback && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onRollback}
+              className="h-11 w-full cursor-pointer gap-2 btn-surface sm:w-auto"
+            >
+              Rollback
+            </Button>
           )}
 
           {isFailed && (

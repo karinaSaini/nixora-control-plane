@@ -17,6 +17,8 @@ import {
   Archive,
 } from "lucide-react";
 
+import { fetchApiDeployment, type ApiDeployment } from "@/lib/api/deployments";
+
 import { AppLayout } from "@/components/layout/app-layout";
 import { DeleteWorkloadDialog } from "@/components/workloads/delete-workload-dialog";
 import { Button } from "@/components/ui/button";
@@ -69,28 +71,6 @@ type SourceBundlesResponse = {
   };
 };
 
-const SITE_URL = "https://0f3c1aa.storefront-meridian.pages.dev";
-
-// Temporary UI demo records.
-// Deployment history is not returned by the current workload details API.
-const deployments = [
-  {
-    id: "dpl_0186",
-    status: "Building",
-    date: "Nov 2, 09:28",
-  },
-  {
-    id: "dpl_0179",
-    status: "Succeeded",
-    date: "Nov 1, 16:42",
-  },
-  {
-    id: "dpl_0174",
-    status: "Failed",
-    date: "Oct 31, 11:05",
-  },
-];
-
 const workloadTypeLabels: Record<string, Workload["type"]> = {
   backend_api: "Backend API",
   frontend_app: "Frontend app",
@@ -140,6 +120,9 @@ export default function WorkloadDetailsPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [apiWorkload, setApiWorkload] = useState<ApiWorkload | null>(null);
+  const [activeDeployment, setActiveDeployment] =
+    useState<ApiDeployment | null>(null);
+  const [activeDeploymentError, setActiveDeploymentError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [isNotFound, setIsNotFound] = useState(false);
@@ -200,6 +183,70 @@ export default function WorkloadDetailsPage() {
     };
   }, [params.workloadId]);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    async function refreshWorkload() {
+      try {
+        const response = await apiRequest<WorkloadDetailsResponse>(
+          `/v1/workloads/${encodeURIComponent(params.workloadId)}`,
+        );
+
+        if (!cancelled) {
+          setApiWorkload(response.data.workload);
+        }
+      } catch {
+        // Keep the last successfully loaded workload data.
+      }
+    }
+
+    const intervalId = window.setInterval(refreshWorkload, 10_000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [params.workloadId]);
+
+  useEffect(() => {
+    const deploymentId = apiWorkload?.latest_deployment_id;
+
+    if (!deploymentId) {
+      setActiveDeployment(null);
+      setActiveDeploymentError("");
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadActiveDeployment() {
+      try {
+        setActiveDeploymentError("");
+
+        const deployment = await fetchApiDeployment(deploymentId!);
+
+        if (!cancelled) {
+          setActiveDeployment(deployment);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setActiveDeployment(null);
+          setActiveDeploymentError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load active deployment.",
+          );
+        }
+      }
+    }
+
+    loadActiveDeployment();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [apiWorkload?.latest_deployment_id]);
+
   // Fetch actual source bundles for the current workload.
   useEffect(() => {
     let cancelled = false;
@@ -244,6 +291,27 @@ export default function WorkloadDetailsPage() {
   const workload = apiWorkload ? mapApiWorkload(apiWorkload) : null;
   const overviewSourceBundles = sourceBundles.slice(0, 5);
 
+  const activeSource = activeDeployment?.snapshot?.source;
+  const activeResult = activeDeployment?.result;
+
+  const activeDeploymentUrl = activeResult?.url ?? "";
+
+  const activeProviderLabel =
+    [activeResult?.provider, activeResult?.product]
+      .filter(Boolean)
+      .join(" · ") || "Provider not available";
+
+  const activeDeploymentDate =
+    activeDeployment?.updated_at ?? activeDeployment?.created_at;
+
+  const activeDeploymentDateLabel = activeDeploymentDate
+    ? `${new Intl.DateTimeFormat("en", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "UTC",
+      }).format(new Date(activeDeploymentDate))} UTC`
+    : "Date unavailable";
+
   // The current detail API does not return active_operation.
   // Keep this false until a backend endpoint provides that information.
   const isOperationInProgress = false;
@@ -266,8 +334,10 @@ export default function WorkloadDetailsPage() {
   }
 
   async function copySiteUrl() {
+    if (!activeDeploymentUrl) return;
+
     try {
-      await navigator.clipboard.writeText(SITE_URL);
+      await navigator.clipboard.writeText(activeDeploymentUrl);
       showMessage("Site URL copied to clipboard.");
     } catch {
       showMessage("Unable to copy the URL in this browser.");
@@ -275,8 +345,11 @@ export default function WorkloadDetailsPage() {
   }
 
   function openSite() {
-    window.open(SITE_URL, "_blank", "noopener,noreferrer");
+    if (!activeDeploymentUrl) return;
+
+    window.open(activeDeploymentUrl, "_blank", "noopener,noreferrer");
   }
+
   if (isLoading) {
     return (
       <AppLayout>
@@ -516,76 +589,120 @@ export default function WorkloadDetailsPage() {
               <Card className="min-w-0 overflow-hidden rounded-xl border-border bg-card p-0 shadow-none">
                 <SectionHeading
                   title="Active deployment"
-                  description="The verified release currently serving this workload."
+                  description="Details for the deployment currently serving this workload."
                 />
 
                 <div className="px-4 pb-4 sm:px-5 sm:pb-5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <StatusBadge status="Succeeded" />
-                    <span className="font-mono text-xs text-muted-foreground">
-                      dpl_0179
-                    </span>
-                    <span className="text-muted-foreground">·</span>
-                    <span className="font-mono text-xs text-muted-foreground">
-                      bnd_0048
-                    </span>
-                    <span className="text-muted-foreground">·</span>
-                    <span className="font-mono text-xs text-muted-foreground">
-                      0f3c1aa
-                    </span>
-                    <span className="text-muted-foreground">·</span>
-                    <span className="text-xs text-muted-foreground">
-                      config rev. 3
-                    </span>
-                  </div>
+                  {activeDeployment &&
+                  activeDeployment.id === apiWorkload?.latest_deployment_id ? (
+                    <>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusBadge status={activeDeployment.status} />
 
-                  <div className="mt-4 rounded-lg border border-border bg-background p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-muted-foreground">
-                        Site URL
-                      </span>
-                      <span className="rounded-md border border-border bg-muted px-2 py-1 text-[10px] font-medium text-muted-foreground">
-                        Cloudflare Pages
-                      </span>
+                        <span className="font-mono text-xs text-muted-foreground break-all">
+                          {activeDeployment.id}
+                        </span>
+
+                        {activeSource?.kind === "bundle" && activeSource.id && (
+                          <>
+                            <span className="text-muted-foreground">·</span>
+                            <span className="font-mono text-xs text-muted-foreground break-all">
+                              {activeSource.id}
+                            </span>
+                          </>
+                        )}
+
+                        {activeSource?.repository && (
+                          <>
+                            <span className="text-muted-foreground">·</span>
+                            <span className="font-mono text-xs text-muted-foreground">
+                              {activeSource.repository}
+                            </span>
+                          </>
+                        )}
+
+                        {activeSource?.commit_sha && (
+                          <>
+                            <span className="text-muted-foreground">·</span>
+                            <span className="font-mono text-xs text-muted-foreground">
+                              {activeSource.commit_sha.slice(0, 7)}
+                            </span>
+                          </>
+                        )}
+
+                        <span className="text-muted-foreground">·</span>
+                        <span className="text-xs text-muted-foreground">
+                          config rev. {activeDeployment.config_revision}
+                        </span>
+                      </div>
+
+                      <div className="mt-4 rounded-lg border border-border bg-background p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-medium text-muted-foreground">
+                            Site URL
+                          </span>
+
+                          <span className="rounded-md border border-border bg-muted px-2 py-1 text-[10px] font-medium text-muted-foreground">
+                            {activeProviderLabel}
+                          </span>
+                        </div>
+
+                        <div className="mt-3 flex min-w-0 items-start gap-2">
+                          {activeDeploymentUrl ? (
+                            <a
+                              href={activeDeploymentUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="break-all text-sm text-foreground transition-colors hover:text-[#A78BFA]"
+                            >
+                              {activeDeploymentUrl}
+                            </a>
+                          ) : (
+                            <span className="text-sm text-muted-foreground">
+                              Deployment URL not available.
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {activeDeploymentDateLabel}
+                        </p>
+
+                        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <Button
+                            type="button"
+                            onClick={openSite}
+                            disabled={!activeDeploymentUrl}
+                            className="h-9 gap-2"
+                          >
+                            Open site
+                            <ExternalLink className="size-3.5" />
+                          </Button>
+
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={copySiteUrl}
+                            disabled={!activeDeploymentUrl}
+                            className="h-9 gap-2"
+                          >
+                            <Copy className="size-3.5" />
+                            Copy URL
+                          </Button>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="rounded-lg border border-border bg-background p-4">
+                      <p className="text-sm text-muted-foreground">
+                        {activeDeploymentError
+                          ? "Unable to load active deployment."
+                          : apiWorkload?.latest_deployment_id
+                            ? "Loading active deployment..."
+                            : "No active deployment yet."}
+                      </p>
                     </div>
-
-                    <div className="mt-3 flex min-w-0 items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-500" />
-                      <a
-                        href={SITE_URL}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="break-all text-sm text-foreground transition-colors hover:text-[#A78BFA]"
-                      >
-                        {SITE_URL}
-                      </a>
-                    </div>
-
-                    <p className="mt-2 text-xs text-emerald-500">
-                      Verified · HTTP 200 · Nov 1, 16:44 UTC
-                    </p>
-
-                    <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      <Button
-                        type="button"
-                        onClick={openSite}
-                        className="h-9 gap-2"
-                      >
-                        Open site
-                        <ExternalLink className="size-3.5" />
-                      </Button>
-
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={copySiteUrl}
-                        className="h-9 gap-2"
-                      >
-                        <Copy className="size-3.5" />
-                        Copy URL
-                      </Button>
-                    </div>
-                  </div>
+                  )}
                 </div>
               </Card>
 

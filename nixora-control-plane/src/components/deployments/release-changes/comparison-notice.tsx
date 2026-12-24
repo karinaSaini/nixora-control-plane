@@ -11,9 +11,9 @@ export function ComparisonNotice({
 }: ComparisonNoticeProps) {
   const notice = isNoBaseline
     ? {
-        title: "First deployment",
+        title: "No baseline available",
         description:
-          "This is the workload’s first successful deployment, so there’s no earlier release to compare with. Publishing isn’t affected.",
+          "No previous successful active deployment was available for comparison. Source files, dependencies, and build artifacts cannot be compared against a baseline. Publishing isn’t affected.",
         icon: Info,
         iconClassName: "text-muted-foreground",
         containerClassName: "border border-foreground/15 bg-muted",
@@ -23,7 +23,7 @@ export function ComparisonNotice({
       ? {
           title: "Partial comparison",
           description:
-            "Some comparisons couldn’t be completed. They’re marked as not compared instead of guessed. Publishing isn’t affected.",
+            "Some comparisons couldn’t be completed. They’re marked as unavailable instead of guessed. Publishing isn’t affected.",
           icon: AlertTriangle,
           iconClassName: "text-amber-600 dark:text-amber-400",
           containerClassName: "border-amber-500/20 bg-amber-500/10",

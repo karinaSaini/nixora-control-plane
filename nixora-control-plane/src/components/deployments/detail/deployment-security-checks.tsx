@@ -15,6 +15,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import type { ClientBundleScanReport } from "@/lib/api/deployment-steps";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +37,7 @@ export type SecurityCheckStatus =
 
 type DeploymentSecurityChecksProps = {
   status: SecurityCheckStatus;
+  report: ClientBundleScanReport | null;
   isDeploymentFailed?: boolean;
 };
 
@@ -43,74 +46,76 @@ type SecurityCheckConfig = {
   icon: LucideIcon;
   badge: string;
   message: string;
-  policy: string;
-  duration: string;
-  truncated: string;
-  scanned: string;
 };
 
 // ============================================================
-// 2. SCAN DATA
+// 2. SCAN METADATA
 // ============================================================
 
-const scanDetails = {
-  scanner: "client-bundle-secrets-v1 · allowlist-2026-11-30",
-  scanned: "1,284 files · 18.6 MB (37 files · 41.2 MB skipped)",
-};
+function formatBytes(bytes?: number): string {
+  if (bytes === undefined || !Number.isFinite(bytes)) {
+    return "—";
+  }
+
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function getScanDetails(report: ClientBundleScanReport | null) {
+  return {
+    scanner: report
+      ? `${report.scanner_version ?? "—"} · ${report.allowlist_version ?? "—"}`
+      : "—",
+
+    scanned: report
+      ? `${report.files_scanned ?? "—"} files · ${formatBytes(report.bytes_scanned)} scanned · ${report.files_skipped ?? "—"} files · ${formatBytes(report.bytes_skipped)} skipped`
+      : "—",
+  };
+}
 
 const unavailableErrorCode = "CLIENT_BUNDLE_SCAN_UNAVAILABLE";
 
 // ============================================================
-// 3. SECURITY FINDINGS DATA
+// 3. BACKEND SECURITY FINDINGS
 // ============================================================
 
-const findings = [
-  {
-    severity: "High",
-    name: "aws-access-key-id",
-    confidence: "high",
-    file: "dist/assets/index-4f9c1a.js:1",
-    description: "Matches the format of a known credential type.",
-    detector: "known-token",
-    fingerprint: "fp_9c2e…41a7",
-  },
-  {
-    severity: "Medium",
-    name: "generic-api-key-assignment",
-    confidence: "medium",
-    file: "dist/assets/config-77b0.js:12",
-    description: "Looks like a value assigned to a key, token or secret name.",
-    detector: "credential-assignment",
-    fingerprint: "fp_31bd…0e9c",
-  },
-  {
-    severity: "Low",
-    name: "high-entropy-string",
-    confidence: "low",
-    file: "dist/assets/vendor-21ad.js:3",
-    description:
-      "A long random-looking string. It may be harmless, for example a hash.",
-    detector: "entropy",
-    fingerprint: "fp_e05f…9b22",
-  },
-];
-
-// ============================================================
-// 4. REPORT-ONLY FINDING DATA
-// ============================================================
-
-const reportOnlyFinding = {
-  severity: "High",
-  name: "stripe-secret-key",
-  confidence: "high",
-  file: "dist/assets/checkout-0c1e.js:1",
-  description: "Matches the format of a known credential type.",
-  detector: "known-token",
-  fingerprint: "fp_5a10…77fe",
+type Finding = {
+  severity: string;
+  name: string;
+  confidence: string;
+  file: string;
+  description: string;
+  detector: string;
+  fingerprint: string;
 };
 
+function mapSecurityFindings(report: ClientBundleScanReport | null): Finding[] {
+  return (report?.findings ?? []).map((finding) => ({
+    severity:
+      finding.severity.charAt(0).toUpperCase() +
+      finding.severity.slice(1).toLowerCase(),
+
+    name: finding.rule_id,
+    confidence: finding.confidence,
+
+    file:
+      finding.line !== null ? `${finding.file}:${finding.line}` : finding.file,
+
+    description: `Detected by ${finding.detector}.`,
+    detector: finding.detector,
+    fingerprint: finding.fingerprint,
+  }));
+}
+
 // ============================================================
-// 5. REMEDIATION DATA
+// 4. REMEDIATION GUIDANCE
 // ============================================================
 
 const remediationSteps = [
@@ -121,27 +126,26 @@ const remediationSteps = [
 ];
 
 // ============================================================
-// 6. SHARED SCAN DETAIL ROWS
+// 5. SHARED SCAN DETAIL ROWS
 // ============================================================
 
 const detailRows = (
+  scanner: string,
   policy: string,
   duration: string,
   truncated: string,
   scanned: string,
 ) => [
-  { label: "Scanner / allowlist", value: scanDetails.scanner },
+  { label: "Scanner / allowlist", value: scanner },
   { label: "Policy", value: policy },
   { label: "Scanned", value: scanned },
-  { label: "Duration · truncated", value: `${duration} · ${truncated}` },
+  { label: "Duration", value: duration },
+  { label: "Findings truncated", value: truncated },
 ];
 
 // ============================================================
-// 7. FINDING CARD COMPONENT
-// Used by Warnings, Blocked and Report-only states
+// 6. FINDING CARD COMPONENT
 // ============================================================
-
-type Finding = (typeof findings)[number];
 
 function FindingCard({ finding }: { finding: Finding }) {
   const isHigh = finding.severity === "High";
@@ -166,7 +170,6 @@ function FindingCard({ finding }: { finding: Finding }) {
     <div
       className={`w-full min-w-0 space-y-3 overflow-hidden rounded-lg border bg-background p-3.5 sm:p-4 ${styles.border}`}
     >
-      {/* Finding severity and name */}
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <Badge
           variant="outline"
@@ -185,7 +188,6 @@ function FindingCard({ finding }: { finding: Finding }) {
         </span>
       </div>
 
-      {/* Finding file location */}
       <div className="flex min-w-0 items-start gap-2">
         <File className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
 
@@ -194,12 +196,10 @@ function FindingCard({ finding }: { finding: Finding }) {
         </span>
       </div>
 
-      {/* Finding description */}
       <p className="wrap-break-word text-xs leading-relaxed text-muted-foreground">
         {finding.description}
       </p>
 
-      {/* Detector and fingerprint */}
       <p className="break-all font-mono text-[11px] leading-relaxed text-muted-foreground">
         detector {finding.detector} · fingerprint {finding.fingerprint}
       </p>
@@ -208,8 +208,7 @@ function FindingCard({ finding }: { finding: Finding }) {
 }
 
 // ============================================================
-// 8. REMEDIATION COMPONENT
-// Used by Warnings, Blocked and Report-only states
+// 7. REMEDIATION COMPONENT
 // ============================================================
 
 function Remediation() {
@@ -237,17 +236,18 @@ function Remediation() {
 }
 
 // ============================================================
-// 9. SCAN DETAILS COMPONENT
-// Expandable scanner, policy and scan metadata
+// 8. SCAN DETAILS COMPONENT
 // ============================================================
 
 function ScanDetails({
+  scanner,
   policy,
   duration,
   truncated,
   scanned,
   defaultOpen = false,
 }: {
+  scanner: string;
   policy: string;
   duration: string;
   truncated: string;
@@ -256,17 +256,16 @@ function ScanDetails({
 }) {
   const [detailsOpen, setDetailsOpen] = useState(defaultOpen);
 
-  const rows = detailRows(policy, duration, truncated, scanned);
+  const rows = detailRows(scanner, policy, duration, truncated, scanned);
 
   return (
     <div className="w-full min-w-0 overflow-hidden rounded-lg border border-border bg-card">
-      {/* Scan details toggle */}
       <Button
         type="button"
         variant="ghost"
         onClick={() => setDetailsOpen((current) => !current)}
         aria-expanded={detailsOpen}
-        className="flex h-auto min-h-11 w-full items-center justify-between gap-3 rounded-none px-3.5 py-3 text-left hover:bg-muted/50 sm:px-4 cursor-pointer"
+        className="flex h-auto min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-none px-3.5 py-3 text-left hover:bg-muted/50 sm:px-4"
       >
         <span className="text-xs font-medium text-[#7D57EF] dark:text-[#A78BFA]">
           Scan details
@@ -279,7 +278,6 @@ function ScanDetails({
         )}
       </Button>
 
-      {/* Expanded scan metadata */}
       {detailsOpen && (
         <div className="border-t border-border px-3.5 sm:px-4">
           {rows.map((item) => (
@@ -301,7 +299,7 @@ function ScanDetails({
 }
 
 // ============================================================
-// 10. EXCEPTION NOTE COMPONENT
+// 9. EXCEPTION NOTE
 // ============================================================
 
 function ExceptionNote() {
@@ -314,17 +312,19 @@ function ExceptionNote() {
 }
 
 // ============================================================
-// 11. SCAN METRICS COMPONENT
+// 10. SCAN METRICS
 // ============================================================
 
 function ScanMetrics({
   high,
   medium,
   low,
+  scanned,
 }: {
   high: number;
   medium: number;
   low: number;
+  scanned: string;
 }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2.5">
@@ -350,16 +350,14 @@ function ScanMetrics({
       </span>
 
       <span className="wrap-break-word text-xs text-muted-foreground">
-        1,284 files scanned · 37 skipped
+        {scanned}
       </span>
     </div>
   );
 }
 
 // ============================================================
-// 12. SECURITY STATUS CONFIGURATION
-// All 8 states are managed here.
-// Backend status can map directly to these keys.
+// 11. SECURITY STATUS CONFIGURATION
 // ============================================================
 
 const statusConfig: Record<SecurityCheckStatus, SecurityCheckConfig> = {
@@ -367,22 +365,15 @@ const statusConfig: Record<SecurityCheckStatus, SecurityCheckConfig> = {
     label: "Queued",
     icon: CircleDashed,
     badge: "border-border bg-muted text-muted-foreground",
-    message: "Runs after the build, before anything is published.",
-    policy: "block · publish",
-    duration: "—",
-    truncated: "—",
-    scanned: scanDetails.scanned,
+    message: "The security scan is waiting for the build to complete.",
   },
 
   running: {
     label: "Running",
     icon: LoaderCircle,
     badge: "border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400",
-    message: "Scanning client-visible files. Publishing waits for the result.",
-    policy: "block · publish",
-    duration: "—",
-    truncated: "—",
-    scanned: scanDetails.scanned,
+    message:
+      "Scanning client-visible files. The scan result is being processed.",
   },
 
   passed: {
@@ -391,11 +382,7 @@ const statusConfig: Record<SecurityCheckStatus, SecurityCheckConfig> = {
     badge:
       "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
     message:
-      "No credential patterns were found in client-visible files. A scan can’t prove a bundle is free of secrets.",
-    policy: "block · publish",
-    duration: "3.4 s",
-    truncated: "no",
-    scanned: scanDetails.scanned,
+      "No credential patterns were found in client-visible files. A scan cannot prove a bundle is completely free of secrets.",
   },
 
   warnings: {
@@ -404,11 +391,7 @@ const statusConfig: Record<SecurityCheckStatus, SecurityCheckConfig> = {
     badge:
       "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400",
     message:
-      "Lower-confidence matches were found. Publishing continued under the block policy — review them.",
-    policy: "block · publish",
-    duration: "3.4 s",
-    truncated: "no",
-    scanned: scanDetails.scanned,
+      "Potential credential patterns were found in client-visible files. Review the findings.",
   },
 
   report_only: {
@@ -417,23 +400,14 @@ const statusConfig: Record<SecurityCheckStatus, SecurityCheckConfig> = {
     badge:
       "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400",
     message:
-      "A high-severity match was found. Publishing continued because this staging workload uses the report-only policy.",
-    policy: "report · allow",
-    duration: "3.4 s",
-    truncated: "no",
-    scanned: scanDetails.scanned,
+      "Credential patterns were detected. The report-only policy allowed the deployment to continue.",
   },
 
   blocked: {
     label: "Blocked",
     icon: ShieldAlert,
     badge: "border-destructive/20 bg-destructive/10 text-destructive",
-    message:
-      "A high-confidence credential pattern was found. The artifact was not published.",
-    policy: "block · block",
-    duration: "3.4 s",
-    truncated: "no",
-    scanned: scanDetails.scanned,
+    message: "A credential pattern triggered the blocking policy.",
   },
 
   unavailable: {
@@ -441,11 +415,7 @@ const statusConfig: Record<SecurityCheckStatus, SecurityCheckConfig> = {
     icon: CircleDashed,
     badge: "border-border bg-muted text-muted-foreground",
     message:
-      "The scan couldn’t complete, so the artifact was not published. This is not the same as finding nothing.",
-    policy: "block · block",
-    duration: "120 s limit reached",
-    truncated: "—",
-    scanned: scanDetails.scanned,
+      "The security scan could not complete. This is not the same as finding nothing.",
   },
 
   skipped: {
@@ -453,25 +423,20 @@ const statusConfig: Record<SecurityCheckStatus, SecurityCheckConfig> = {
     icon: Ban,
     badge: "border-border bg-muted text-muted-foreground",
     message:
-      "This SSR build declares no public asset directory, so there was nothing to scan. This isn’t a passed scan.",
-    policy: "block · publish",
-    duration: "—",
-    truncated: "—",
-    scanned: "0 files · no public asset directory",
+      "No declared client asset directory was available for this scan. This is not a passed scan.",
   },
 };
 
 // ============================================================
-// 13. MAIN SECURITY CHECKS COMPONENT
+// 12. MAIN SECURITY CHECKS COMPONENT
 // ============================================================
 
 export function DeploymentSecurityChecks({
   status,
+  report,
   isDeploymentFailed = false,
 }: DeploymentSecurityChecksProps) {
-  // Get the configuration for the current status.
   const config = statusConfig[status];
-
   const StatusIcon = config.icon;
 
   // ----------------------------------------------------------
@@ -488,28 +453,73 @@ export function DeploymentSecurityChecks({
   const isSkipped = status === "skipped";
 
   // ----------------------------------------------------------
-  // New UI states
+  // Local UI state
   // ----------------------------------------------------------
 
   const [copied, setCopied] = useState(false);
-  const [supportDetailsOpen, setSupportDetailsOpen] = useState(false);
 
-  // Extra information appears ONLY when deployment has failed.
+  // ----------------------------------------------------------
+  // Actual backend report data
+  // ----------------------------------------------------------
+
+  const findings = mapSecurityFindings(report);
+
+  const high =
+    report?.summary?.high ??
+    findings.filter((finding) => finding.severity.toLowerCase() === "high")
+      .length;
+
+  const medium =
+    report?.summary?.medium ??
+    findings.filter((finding) => finding.severity.toLowerCase() === "medium")
+      .length;
+
+  const low =
+    report?.summary?.low ??
+    findings.filter((finding) => finding.severity.toLowerCase() === "low")
+      .length;
+
+  const scanDetails = getScanDetails(report);
+
+  const policy = report
+    ? `${report.enforcement_mode ?? "—"} · ${report.policy_action ?? "—"}`
+    : "—";
+
+  const duration =
+    report?.duration_ms != null
+      ? `${(report.duration_ms / 1000).toFixed(1)} s`
+      : "—";
+
+  const truncated =
+    report?.findings_truncated == null
+      ? "—"
+      : report.findings_truncated
+        ? "Yes"
+        : "No";
+
+  // ----------------------------------------------------------
+  // Visibility rules
+  // ----------------------------------------------------------
+
   const showFailureExtras = isDeploymentFailed && (isUnavailable || isBlocked);
 
+  const showFindings =
+    (isWarnings || isBlocked || isReportOnly) && findings.length > 0;
+
+  const showMetrics = report !== null && !isQueued && !isRunning && !isSkipped;
+
   // ----------------------------------------------------------
-  // Findings visibility
+  // Dynamic status message
   // ----------------------------------------------------------
 
-  const showFindings = isWarnings || isBlocked || isReportOnly;
-
-  // ----------------------------------------------------------
-  // Severity metrics
-  // ----------------------------------------------------------
-
-  const high = isBlocked || isReportOnly ? 1 : 0;
-  const medium = isWarnings || isBlocked || isReportOnly ? 1 : 0;
-  const low = isWarnings || isReportOnly ? 1 : 0;
+  const statusMessage =
+    isReportOnly && report?.policy_action !== "report_only"
+      ? "Credential patterns were detected. Review the scan findings and policy result."
+      : isBlocked && !isDeploymentFailed
+        ? "A credential pattern triggered the blocking policy. Check the deployment result for its enforcement outcome."
+        : isUnavailable && !isDeploymentFailed
+          ? "The security scan could not complete. This is not the same as finding nothing."
+          : config.message;
 
   // ==========================================================
   // MAIN CARD
@@ -544,16 +554,17 @@ export function DeploymentSecurityChecks({
         </div>
 
         <p className="wrap-break-word text-xs leading-relaxed text-muted-foreground">
-          Client-bundle secret scan · client-bundle-secrets-v1
+          Client-bundle secret scan
         </p>
       </CardHeader>
 
       <CardContent className="min-w-0 space-y-4 p-4 sm:p-5">
         <p className="wrap-break-word text-sm leading-relaxed text-foreground">
-          {config.message}
+          {statusMessage}
         </p>
 
-        {/* NEW: Only for failed deployments */}
+        {/* Failed deployment details */}
+
         {showFailureExtras && (
           <div className="min-w-0 space-y-3">
             {isUnavailable && (
@@ -582,63 +593,15 @@ export function DeploymentSecurityChecks({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge
-                variant="outline"
-                className="rounded-full border-[#7D57EF]/20 bg-[#7D57EF]/5 text-[#7D57EF] dark:text-[#A78BFA]"
-              >
-                Guided only
-              </Badge>
-            </div>
-
             <p className="text-xs leading-relaxed text-muted-foreground">
               {isUnavailable
-                ? "Not retryable. Create a new deployment after reducing the output."
-                : "Not retryable. Remove the detected credential and create a new deployment."}
+                ? "The scan was unavailable, so the deployment could not satisfy the configured scan policy."
+                : "The blocking security policy prevented the deployment from proceeding."}
             </p>
           </div>
         )}
 
-        {/* NEW: Support details only for failed deployments */}
-        {showFailureExtras && (
-          <div className="overflow-hidden rounded-lg border border-border">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setSupportDetailsOpen((current) => !current)}
-              aria-expanded={supportDetailsOpen}
-              className="flex h-auto min-h-11 w-full items-center justify-between gap-3 rounded-none px-3.5 py-3 text-left hover:bg-muted/50 sm:px-4"
-            >
-              <span className="text-xs font-medium text-[#7D57EF] dark:text-[#A78BFA]">
-                Support details · request and trace IDs
-              </span>
-
-              {supportDetailsOpen ? (
-                <ChevronUp className="size-4 shrink-0 text-muted-foreground" />
-              ) : (
-                <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
-              )}
-            </Button>
-
-            {supportDetailsOpen && (
-              <div className="space-y-3 border-t border-border px-3.5 py-3.5 sm:px-4">
-                <div className="flex flex-wrap justify-between gap-2">
-                  <span className="text-xs text-muted-foreground">
-                    Request ID
-                  </span>
-                  <span className="font-mono text-xs text-foreground">—</span>
-                </div>
-
-                <div className="flex flex-wrap justify-between gap-2">
-                  <span className="text-xs text-muted-foreground">
-                    Trace ID
-                  </span>
-                  <span className="font-mono text-xs text-foreground">—</span>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+        {/* Running state */}
 
         {isRunning && (
           <div className="w-full min-w-0 space-y-3 py-1">
@@ -647,33 +610,53 @@ export function DeploymentSecurityChecks({
           </div>
         )}
 
-        {(isPassed || showFindings) && (
-          <ScanMetrics high={high} medium={medium} low={low} />
+        {/* Actual severity metrics */}
+
+        {showMetrics && (
+          <ScanMetrics
+            high={high}
+            medium={medium}
+            low={low}
+            scanned={scanDetails.scanned}
+          />
         )}
+
+        {/* Actual backend findings */}
 
         {showFindings && (
           <div className="min-w-0 space-y-4">
-            {isReportOnly ? (
-              <FindingCard finding={reportOnlyFinding} />
-            ) : (
-              (isBlocked ? findings.slice(0, 2) : findings.slice(1)).map(
-                (finding) => (
-                  <FindingCard key={finding.name} finding={finding} />
-                ),
-              )
+            <div className="space-y-3">
+              {findings.map((finding, index) => (
+                <FindingCard
+                  key={`${finding.fingerprint}-${index}`}
+                  finding={finding}
+                />
+              ))}
+            </div>
+
+            {report?.findings_truncated && (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                The findings list was truncated by the scanner. The displayed
+                findings may not include every detected issue.
+              </p>
             )}
 
             <Remediation />
           </div>
         )}
 
+        {/* Scan exception information */}
+
         {!isQueued && !isSkipped && <ExceptionNote />}
 
+        {/* Actual scan metadata */}
+
         <ScanDetails
-          policy={config.policy}
-          duration={config.duration}
-          truncated={config.truncated}
-          scanned={config.scanned}
+          scanner={scanDetails.scanner}
+          policy={policy}
+          duration={duration}
+          truncated={truncated}
+          scanned={scanDetails.scanned}
           defaultOpen={!isQueued && !isRunning}
         />
       </CardContent>

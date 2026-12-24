@@ -36,7 +36,11 @@ interface MembersResponse {
   };
 }
 
-export function MembersTable() {
+export function MembersTable({
+  onLoadingChange,
+}: {
+  onLoadingChange: (loading: boolean) => void;
+}) {
   const router = useRouter();
 
   const [members, setMembers] = useState<Member[]>([]);
@@ -56,6 +60,7 @@ export function MembersTable() {
       if (!organizationId) {
         setError("No active organization found.");
         setLoading(false);
+        onLoadingChange(false);
         return;
       }
 
@@ -73,11 +78,12 @@ export function MembersTable() {
         setError("Unable to load organization members.");
       } finally {
         setLoading(false);
+        onLoadingChange(false);
       }
     }
 
     loadMembers();
-  }, [router]);
+  }, [router, onLoadingChange]);
 
   const getStatusLabel = (status: string) =>
     status.charAt(0).toUpperCase() + status.slice(1);

@@ -10,6 +10,7 @@ import {
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import type { ReleaseDiffReport } from "@/lib/api/deployment-steps";
 
 type DeploymentReleaseChangesProps = {
   comparisonStatus:
@@ -17,21 +18,97 @@ type DeploymentReleaseChangesProps = {
     | "partial"
     | "no_baseline"
     | "comparing"
-    | "waiting";
+    | "waiting"
+    | "failed"
+    | "error";
+  report?: ReleaseDiffReport | null;
+  comparedAt?: string | null;
+  errorMessage?: string | null;
   onViewChanges?: () => void;
+  onRetry?: () => void;
 };
+
+function formatBytes(value: number) {
+  const absValue = Math.abs(value);
+
+  if (absValue >= 1024 * 1024) {
+    return `${(absValue / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  if (absValue >= 1024) {
+    return `${(absValue / 1024).toFixed(1)} KB`;
+  }
+
+  return `${absValue} B`;
+}
+
+function formatBytesDelta(value: number) {
+  if (value === 0) return "0 B";
+
+  return `${value > 0 ? "+" : "−"}${formatBytes(value)}`;
+}
+
+function formatDate(value: string | null | undefined) {
+  if (!value) return "Not available";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Not available";
+  }
+
+  return `${date.toLocaleString("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  })} UTC`;
+}
 
 export function DeploymentReleaseChanges({
   comparisonStatus,
+  report,
+  comparedAt,
+  errorMessage,
   onViewChanges,
+  onRetry,
 }: DeploymentReleaseChangesProps) {
-  const isCompared = comparisonStatus === "compared";
-  const isPartial = comparisonStatus === "partial";
-  const isNoBaseline = comparisonStatus === "no_baseline";
-  const isComparing = comparisonStatus === "comparing";
-  const isWaiting = comparisonStatus === "waiting";
+  const status = report
+    ? report.status === "ready"
+      ? "compared"
+      : report.status
+    : comparisonStatus;
 
-  const showMetrics = isCompared || isPartial;
+  const isCompared = status === "compared";
+  const isPartial = status === "partial";
+  const isNoBaseline = status === "no_baseline";
+  const isComparing = status === "comparing";
+  const isWaiting = status === "waiting";
+  const isFailed = status === "failed";
+  const isError = status === "error";
+
+  const showMetrics = Boolean(report && (isCompared || isPartial));
+
+  const filesChanged = report
+    ? report.source_files.added.count +
+      report.source_files.removed.count +
+      report.source_files.changed.count
+    : null;
+
+  const packagesChanged = report
+    ? report.dependencies.added.count +
+      report.dependencies.removed.count +
+      report.dependencies.upgraded.count +
+      report.dependencies.downgraded.count +
+      report.dependencies.changed.count
+    : null;
+
+  const artifactDelta =
+    report?.artifacts.status === "ready"
+      ? report.artifacts.total_bytes?.delta
+      : undefined;
+
+  const baselineId = report?.baseline?.deployment_id;
+  const targetId = report?.target.deployment_id;
 
   return (
     <Card className="w-full min-w-0 gap-0 overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-none">
@@ -47,13 +124,15 @@ export function DeploymentReleaseChanges({
             </div>
 
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Compared with the previous active deployment · release-diff-v1
+              {baselineId
+                ? `Compared with deployment ${baselineId} · ${report?.diff_version ?? "release-diff-v1"}`
+                : "Comparison with the previous active deployment"}
             </p>
 
             {isNoBaseline && (
               <p className="text-xs leading-relaxed text-muted-foreground">
-                This is the workload’s first successful deployment, so there’s
-                no earlier release to compare with. Publishing isn’t affected.
+                No previous successful active deployment was available for
+                comparison. Publishing isn’t affected.
               </p>
             )}
           </div>
@@ -78,6 +157,11 @@ export function DeploymentReleaseChanges({
               <CircleDashed className="size-3.5 shrink-0" />
               <span>Waiting</span>
             </div>
+          ) : isFailed || isError ? (
+            <div className="flex shrink-0 items-center gap-1.5 pt-0.5 text-xs font-medium text-destructive">
+              <AlertTriangle className="size-3.5 shrink-0" />
+              <span>{isFailed ? "Failed" : "Unavailable"}</span>
+            </div>
           ) : (
             <div className="flex shrink-0 items-center gap-1.5 pt-0.5 text-xs font-medium text-[#0062D1] dark:text-[#52A8FF]">
               <GitCompareArrows className="size-3.5 shrink-0" />
@@ -89,13 +173,14 @@ export function DeploymentReleaseChanges({
 
       {!isNoBaseline && (
         <CardContent className="min-w-0 space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">
-          {showMetrics && (
+          {showMetrics && report && (
             <>
-              {/* Release Metrics */}
               <div className="grid min-w-0 grid-cols-2 gap-3 rounded-lg border border-border bg-card p-3 sm:grid-cols-3 sm:gap-4 sm:p-4">
                 <div className="min-w-0 space-y-1">
                   <p className="text-lg font-semibold tabular-nums text-card-foreground">
-                    11
+                    {report.source_files.status === "ready"
+                      ? filesChanged
+                      : "—"}
                   </p>
                   <p className="wrap-break-word text-xs leading-relaxed text-muted-foreground">
                     Files changed
@@ -104,7 +189,9 @@ export function DeploymentReleaseChanges({
 
                 <div className="min-w-0 space-y-1">
                   <p className="text-lg font-semibold tabular-nums text-card-foreground">
-                    4
+                    {report.dependencies.status === "ready"
+                      ? packagesChanged
+                      : "—"}
                   </p>
                   <p className="wrap-break-word text-xs leading-relaxed text-muted-foreground">
                     Packages changed
@@ -113,32 +200,34 @@ export function DeploymentReleaseChanges({
 
                 <div className="col-span-2 min-w-0 space-y-1 pt-3 sm:col-span-1 sm:pl-4 sm:pt-0">
                   <p className="text-lg font-semibold tabular-nums text-card-foreground">
-                    {isPartial ? "—" : "+212 KB"}
+                    {artifactDelta !== undefined
+                      ? formatBytesDelta(artifactDelta)
+                      : "—"}
                   </p>
                   <p className="wrap-break-word text-xs leading-relaxed text-muted-foreground">
-                    {isPartial ? "Build output not compared" : "Build output"}
+                    {artifactDelta !== undefined
+                      ? "Build output size change"
+                      : "Build output not compared"}
                   </p>
                 </div>
               </div>
 
-              {/* Partial Comparison Notice */}
               {isPartial && (
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Some comparisons couldn’t be completed. They’re marked as not
-                  compared, not guessed.
+                  Some comparisons couldn’t be completed. They’re marked as
+                  unavailable, not guessed.
                 </p>
               )}
 
-              {/* Comparison Details */}
               <div className="flex min-w-0 flex-col gap-3 pt-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
-                  <span>dpl_0181</span>
+                  <span>{baselineId}</span>
 
                   <ArrowRight className="size-3.5 shrink-0" />
 
-                  <span>dpl_0186</span>
+                  <span>{targetId}</span>
 
-                  <span>· compared Nov 2, 09:34 UTC</span>
+                  <span>· compared {formatDate(comparedAt)}</span>
                 </div>
 
                 <Button
@@ -155,7 +244,6 @@ export function DeploymentReleaseChanges({
             </>
           )}
 
-          {/* Comparing State */}
           {isComparing && (
             <div className="space-y-3">
               <p className="text-sm leading-relaxed text-foreground">
@@ -171,12 +259,34 @@ export function DeploymentReleaseChanges({
             </div>
           )}
 
-          {/* Waiting State */}
           {isWaiting && (
             <p className="text-sm leading-relaxed text-foreground">
               Runs after the build and security checks, before anything is
               published.
             </p>
+          )}
+
+          {(isFailed || isError) && (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {errorMessage ??
+                  (isFailed
+                    ? "The release comparison step failed."
+                    : "The release comparison report is currently unavailable.")}
+              </p>
+
+              {onRetry && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onRetry}
+                  className="btn-surface h-10 w-full shrink-0 sm:w-auto"
+                >
+                  Try again
+                </Button>
+              )}
+            </div>
           )}
         </CardContent>
       )}

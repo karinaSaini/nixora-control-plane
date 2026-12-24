@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   ShieldCheck,
   Clock3,
   GitBranch,
@@ -15,20 +14,20 @@ import {
   XCircle,
 } from "lucide-react";
 
-import { AppLayout } from "@/components/layout/app-layout";
+import { apiRequest } from "@/lib/api";
+import { fetchAllApiWorkloads } from "@/lib/api/workloads";
+import {
+  fetchDeploymentApprovals,
+  submitDeploymentApproval,
+  type ApiDeploymentApproval,
+  type ApprovalStatus,
+  type ApprovalDecision,
+} from "@/lib/api/approvals";
 
+import { AppLayout } from "@/components/layout/app-layout";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-
 import { Card, CardContent } from "@/components/ui/card";
-
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 import {
   ApprovalStatePanel,
@@ -39,16 +38,70 @@ import { ApprovalConfirmationDialog } from "@/components/deployments/approval/ap
 
 type DialogType = "approve" | "reject" | null;
 
-const stateOptions: { value: ApprovalState; label: string }[] = [
-  { value: "eligible", label: "Eligible" },
-  { value: "not_eligible", label: "Not eligible" },
-  { value: "separation_required", label: "Separation of duties" },
-  { value: "stale", label: "Stale" },
-  { value: "policy_conflict", label: "Policy conflict" },
-  { value: "already_decided", label: "Already decided" },
-  { value: "rejected", label: "Rejected" },
-  { value: "expired", label: "Expired" },
-];
+type ApprovalDeployment = {
+  id: string;
+  workload_id: string;
+  status: string;
+  config_revision?: number | null;
+  source_fingerprint?: string | null;
+  snapshot?: {
+    provider?: string;
+    environment?: string;
+    source?: {
+      fingerprint?: string;
+    };
+  } | null;
+};
+
+type ApiEnvelope<T> = {
+  data: T;
+  meta: unknown;
+};
+
+function mapApprovalStatus(status: ApprovalStatus): ApprovalState {
+  switch (status) {
+    case "pending":
+      return "eligible";
+    case "approved":
+    case "cancelled":
+      return "already_decided";
+    case "rejected":
+      return "rejected";
+    case "expired":
+      return "expired";
+    default:
+      return "already_decided";
+  }
+}
+
+function getApiErrorCode(error: unknown): string | undefined {
+  if (!error || typeof error !== "object") return undefined;
+
+  const apiError = error as {
+    code?: string;
+    data?: {
+      code?: string;
+    };
+  };
+
+  return apiError.code ?? apiError.data?.code;
+}
+
+function formatApprovalDate(value: string | null | undefined) {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return (
+    new Intl.DateTimeFormat("en", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "UTC",
+    }).format(date) + " UTC"
+  );
+}
 
 export default function ApprovalReviewPage() {
   const params = useParams<{ deploymentId: string }>();
@@ -65,132 +118,249 @@ export default function ApprovalReviewPage() {
     null,
   );
 
-  const approvalDetails = [
-    {
-      label: "Requested by",
-      value: "Alex Lee",
-      icon: UserRound,
-    },
-    {
-      label: "Workload",
-      value: "storefront",
-      icon: FileCode2,
-    },
-    {
-      label: "Environment",
-      value: "Production",
-      icon: Server,
-    },
-    {
-      label: "Source fingerprint",
-      value: "sha256:8f3a...d921",
-      icon: GitBranch,
-    },
-    {
-      label: "Config revision",
-      value: "Revision 4",
-      icon: Settings2,
-    },
-    {
-      label: "Plan version",
-      value: "v1",
-      icon: FileCode2,
-    },
-    {
-      label: "Policy",
-      value: "Production deployment policy",
-      icon: ShieldCheck,
-    },
-    {
-      label: "Target",
-      value: "Cloudflare",
-      icon: Server,
-    },
-    {
-      label: "Decision deadline",
-      value: "Nov 2, 10:28 UTC",
-      icon: Clock3,
-    },
-  ];
+  const [approval, setApproval] = useState<ApiDeploymentApproval | null>(null);
 
-  const isAvailable = approvalState === "eligible" && !decision;
+  const [deployment, setDeployment] = useState<ApprovalDeployment | null>(null);
 
-  const handleStateChange = (state: ApprovalState) => {
-    setApprovalState(state);
-    setDecision(null);
-    setDialog(null);
-    setReason("");
-  };
+  const [workloadName, setWorkloadName] = useState<string | null>(null);
 
-  const handleConfirm = () => {
-    if (!dialog) return;
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-    setDecision(dialog === "approve" ? "approved" : "rejected");
-    setDialog(null);
-  };
+  const fetchApprovalDetails = useCallback(async () => {
+    if (!deploymentId) return;
 
-  const handleRefreshPreview = () => {
-    // Frontend preview only. Replace with API refetch later.
-    handleStateChange("eligible");
-  };
+    setLoading(true);
+    setError(null);
+    setActionError(null);
+
+    try {
+      const [approvals, deploymentResponse] = await Promise.all([
+        fetchDeploymentApprovals(deploymentId),
+
+        apiRequest<
+          ApiEnvelope<{
+            deployment: ApprovalDeployment;
+            events: unknown[];
+          }>
+        >(`/v1/deployments/${encodeURIComponent(deploymentId)}`),
+      ]);
+
+      const deploymentData = deploymentResponse.data.deployment;
+
+      setDeployment(deploymentData);
+
+      // Prefer the pending approval. If none exists,
+      // show the most recently requested historical approval.
+      const sortedApprovals = [...approvals].sort((a, b) => {
+        const aTime = a.requested_at ? new Date(a.requested_at).getTime() : 0;
+
+        const bTime = b.requested_at ? new Date(b.requested_at).getTime() : 0;
+
+        return bTime - aTime;
+      });
+
+      const currentApproval =
+        sortedApprovals.find((item) => item.status === "pending") ??
+        sortedApprovals[0] ??
+        null;
+
+      if (!currentApproval) {
+        setApproval(null);
+        setApprovalState("already_decided");
+        setError("No approval request was found for this deployment.");
+        setWorkloadName(null);
+        return;
+      }
+
+      setApproval(currentApproval);
+      setApprovalState(mapApprovalStatus(currentApproval.status));
+
+      setDecision(
+        currentApproval.status === "approved"
+          ? "approved"
+          : currentApproval.status === "rejected"
+            ? "rejected"
+            : null,
+      );
+
+      setReason(currentApproval.reason ?? "");
+
+      // Workload lookup is supplementary.
+      // A workload lookup failure should not block approval details.
+      try {
+        const workloads = await fetchAllApiWorkloads();
+
+        const matchedWorkload = workloads.find(
+          (workload) => workload.id === deploymentData.workload_id,
+        );
+
+        setWorkloadName(matchedWorkload?.name ?? null);
+      } catch (workloadError) {
+        console.error("Unable to load workload name:", workloadError);
+        setWorkloadName(null);
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to load approval details.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [deploymentId]);
+
+  useEffect(() => {
+    void fetchApprovalDetails();
+  }, [fetchApprovalDetails]);
 
   const handleBackToDeployment = () => {
     router.push(`/deployments/${deploymentId}`);
   };
 
-  const statusLabel =
-    decision === "approved"
-      ? "Approved"
-      : decision === "rejected"
-        ? "Rejected"
-        : approvalState === "eligible"
-          ? "Awaiting decision"
-          : stateOptions.find((item) => item.value === approvalState)?.label;
+  const handleConfirm = async () => {
+    if (!dialog || !approval || submitting) return;
 
-  const statusClass =
-    decision === "approved"
-      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-      : decision === "rejected" ||
-          (approvalState !== "eligible" && approvalState !== "already_decided")
-        ? "border-destructive/30 bg-destructive/10 text-destructive"
-        : "border-border bg-muted text-muted-foreground";
+    const requestedDecision: ApprovalDecision = dialog;
+
+    if (requestedDecision === "reject" && !reason.trim()) {
+      setActionError("A reason is required when rejecting a deployment.");
+      return;
+    }
+
+    setSubmitting(true);
+    setActionError(null);
+
+    try {
+      const updatedApproval = await submitDeploymentApproval(
+        deploymentId,
+        requestedDecision,
+        reason.trim() || undefined,
+      );
+
+      setApproval(updatedApproval);
+
+      setApprovalState(mapApprovalStatus(updatedApproval.status));
+
+      setDecision(
+        updatedApproval.status === "approved"
+          ? "approved"
+          : updatedApproval.status === "rejected"
+            ? "rejected"
+            : null,
+      );
+
+      setReason(updatedApproval.reason ?? reason.trim());
+      setDialog(null);
+    } catch (err) {
+      const errorCode = getApiErrorCode(err);
+
+      const stateByErrorCode: Record<string, ApprovalState> = {
+        APPROVER_SEPARATION_REQUIRED: "separation_required",
+        APPROVAL_NOT_ALLOWED: "not_eligible",
+        APPROVAL_STALE: "stale",
+        APPROVAL_ALREADY_DECIDED: "already_decided",
+        APPROVAL_POLICY_CONFLICT: "policy_conflict",
+      };
+
+      const mappedState = errorCode ? stateByErrorCode[errorCode] : undefined;
+
+      if (mappedState) {
+        setApprovalState(mappedState);
+      }
+
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : "Unable to submit the approval decision.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRefreshApproval = () => {
+    void fetchApprovalDetails();
+  };
+
+  const isAvailable =
+    !loading &&
+    !submitting &&
+    approval?.status === "pending" &&
+    approvalState === "eligible" &&
+    !decision;
+
+  const approvalDetails = [
+    {
+      label: "Requested by",
+      value: approval?.requester_id ?? "—",
+      icon: UserRound,
+    },
+    {
+      label: "Workload",
+      value: workloadName ?? "—",
+      icon: FileCode2,
+    },
+    {
+      label: "Environment",
+      value: approval?.target_environment ?? "—",
+      icon: Server,
+    },
+    {
+      label: "Source fingerprint",
+      value: approval?.source_fingerprint ?? "—",
+      icon: GitBranch,
+    },
+    {
+      label: "Config revision",
+      value:
+        approval?.config_revision != null
+          ? `Revision ${approval.config_revision}`
+          : "—",
+      icon: Settings2,
+    },
+    {
+      label: "Plan version",
+      value: approval?.plan_version ?? "—",
+      icon: FileCode2,
+    },
+    {
+      label: "Policy",
+      value: approval?.policy_version ?? "—",
+      icon: ShieldCheck,
+    },
+    {
+      label: "Target",
+      value: deployment?.snapshot?.provider ?? "—",
+      icon: Server,
+    },
+    {
+      label: "Decision deadline",
+      value: formatApprovalDate(approval?.deadline_at),
+      icon: Clock3,
+    },
+  ];
+
+  if (loading) {
+    return (
+      <AppLayout>
+        <section className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
+          <div className="rounded-lg border border-border bg-card p-6">
+            <p className="text-sm text-muted-foreground">
+              Loading approval details...
+            </p>
+          </div>
+        </section>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>
       <section className="mx-auto w-full max-w-[1600px] space-y-6 px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
-
-
-
-        {/* Preview control */}
-        <div className="flex flex-col gap-3 rounded-lg border border-dashed border-border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <p className="text-sm font-medium">Approval state preview</p>
-
-            <p className="mt-1 text-xs text-muted-foreground">
-              Temporary control for testing different approval states.
-            </p>
-          </div>
-
-          <Select
-            value={approvalState}
-            onValueChange={(value) => handleStateChange(value as ApprovalState)}
-          >
-            <SelectTrigger className="w-full sm:w-55">
-              <SelectValue placeholder="Select approval state" />
-            </SelectTrigger>
-
-            <SelectContent>
-              {stateOptions.map((state) => (
-                <SelectItem key={state.value} value={state.value}>
-                  {state.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
         {/* Page heading */}
-        <div className="flex flex-col gap-4  pb-6 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-4 pb-6 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               Review deployment approval
@@ -202,6 +372,26 @@ export default function ApprovalReviewPage() {
             </p>
           </div>
         </div>
+
+        {/* API error */}
+        {error && (
+          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+            <p className="text-sm font-medium text-destructive">
+              Unable to load approval
+            </p>
+
+            <p className="mt-1 text-sm text-muted-foreground">{error}</p>
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleRefreshApproval}
+              className="mt-3"
+            >
+              Retry
+            </Button>
+          </div>
+        )}
 
         {/* Decision feedback */}
         {decision && (
@@ -221,25 +411,34 @@ export default function ApprovalReviewPage() {
 
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                 {decision === "approved"
-                  ? "The approval decision has been recorded in this frontend preview. Deployment processing is not connected yet."
-                  : "The rejection decision has been recorded in this frontend preview. No backend action has been performed."}
+                  ? "The approval decision has been recorded successfully. The deployment has been queued."
+                  : "The rejection decision has been recorded successfully. The deployment has been marked as failed."}
               </p>
             </div>
           </div>
         )}
 
+        {/* Action error */}
+        {actionError && (
+          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+            <p className="text-sm text-destructive">{actionError}</p>
+          </div>
+        )}
+
         {/* Approval state panel */}
-        <ApprovalStatePanel
-          state={approvalState}
-          onRefresh={handleRefreshPreview}
-          onViewDeployment={handleBackToDeployment}
-          onBackToDeployment={handleBackToDeployment}
-          decisionDetails={{
-            person: "Alex Lee",
-            time: "Nov 2, 10:28 UTC",
-            reason: "No reason provided",
-          }}
-        />
+        {approval && (
+          <ApprovalStatePanel
+            state={approvalState}
+            onRefresh={handleRefreshApproval}
+            onViewDeployment={handleBackToDeployment}
+            onBackToDeployment={handleBackToDeployment}
+            decisionDetails={{
+              person: approval.approver_id ?? "Approver",
+              time: formatApprovalDate(approval.decided_at),
+              reason: approval.reason ?? "No reason provided",
+            }}
+          />
+        )}
 
         {/* Main content */}
         <div className="grid min-w-0 grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] xl:gap-6">
@@ -265,13 +464,15 @@ export default function ApprovalReviewPage() {
                 </div>
               </CardContent>
             </Card>
+
             {/* Approval reason */}
             <Card className="bg-card">
               <CardContent className="space-y-2 p-5">
                 <div className="flex items-center gap-2">
                   <h3 className="text-base font-semibold">Approval reason</h3>
+
                   <span className="text-xs text-muted-foreground">
-                    Optional
+                    Optional for approval · Required for rejection
                   </span>
                 </div>
 
@@ -315,7 +516,9 @@ export default function ApprovalReviewPage() {
                       Requested by
                     </p>
 
-                    <p className="mt-1 text-sm font-medium">Alex Lee</p>
+                    <p className="mt-1 break-all text-sm font-medium">
+                      {approval?.requester_id ?? "—"}
+                    </p>
                   </div>
                 </div>
 
@@ -327,7 +530,7 @@ export default function ApprovalReviewPage() {
                     onClick={() => setDialog("approve")}
                     className="h-11 w-full btn-primary cursor-pointer"
                   >
-                    Approve deployment
+                    {submitting ? "Submitting..." : "Approve deployment"}
                   </Button>
 
                   <Button

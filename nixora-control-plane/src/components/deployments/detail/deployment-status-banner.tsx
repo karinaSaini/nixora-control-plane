@@ -35,14 +35,37 @@ type SecurityCheckStatus =
 type DeploymentStatusBannerProps = {
   status: DeploymentStatus;
   securityStatus?: SecurityCheckStatus;
+  decisionDeadline?: string | null;
   onReviewApproval?: () => void;
   onViewLogs?: () => void;
   onCreateDeployment?: () => void;
 };
 
+function formatDecisionDeadline(value?: string | null) {
+  if (!value) return null;
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  const formatted = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "UTC",
+  }).format(date);
+
+  return `Decision due ${formatted} UTC.`;
+}
+
 export function DeploymentStatusBanner({
   status,
   securityStatus,
+  decisionDeadline,
   onReviewApproval,
   onViewLogs,
   onCreateDeployment,
@@ -51,7 +74,7 @@ export function DeploymentStatusBanner({
     awaiting_approval: {
       title: "Waiting for production approval",
       description:
-        "An eligible admin other than the requester must approve before analysis starts. Decision due Nov 2 at 10:28 UTC. Rejection or expiry fails this deployment.",
+        "An eligible admin other than the requester must approve before analysis starts. Rejection or expiry fails this deployment.",
       icon: Clock3,
       className:
         "border-[#E8C77F] bg-[#FFF6E5] text-[#9A5B00] dark:border-[#7A571A] dark:bg-[#1F1607] dark:text-[#F5A524]",
@@ -184,7 +207,14 @@ export function DeploymentStatusBanner({
           </p>
 
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            {config.description}
+            {[
+              config.description,
+              status === "awaiting_approval"
+                ? formatDecisionDeadline(decisionDeadline)
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" ")}
           </p>
         </div>
       </div>
@@ -218,7 +248,7 @@ export function DeploymentStatusBanner({
           type="button"
           size="sm"
           onClick={onCreateDeployment}
-          className="h-11 w-full shrink-0 cursor-pointer sm:w-auto btn-surface"
+          className="h-11 w-full shrink-0 cursor-pointer btn-surface sm:w-auto"
         >
           Create new deployment
         </Button>

@@ -10,30 +10,32 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import type { ReleaseDiffReport } from "@/lib/api/deployment-steps";
 
 type ReleaseChangesHeaderProps = {
-  deploymentId: string;
-  baselineId: string;
-  isNoBaseline: boolean;
-  isPartial: boolean;
+  report: ReleaseDiffReport;
   onBack: () => void;
 };
 
 export function ReleaseChangesHeader({
-  deploymentId,
-  baselineId,
-  isNoBaseline,
-  isPartial,
+  report,
   onBack,
 }: ReleaseChangesHeaderProps) {
+  const isNoBaseline = report.status === "no_baseline";
+  const isPartial = report.status === "partial";
+
   const comparisonLabel = isNoBaseline
     ? "No baseline"
     : isPartial
       ? "Partial comparison"
       : "Compared";
 
+  const description = isNoBaseline
+    ? "No previous successful active deployment was available for comparison"
+    : `Deployment ${report.target.deployment_id} compared with ${report.baseline?.deployment_id}`;
+
   return (
-    <header className="flex flex-col gap-5  pb-5 sm:gap-6 sm:pb-6 lg:flex-row lg:items-center lg:justify-between">
+    <header className="flex flex-col gap-5 pb-5 sm:gap-6 sm:pb-6 lg:flex-row lg:items-center lg:justify-between">
       <div className="min-w-0 space-y-4">
         <div className="space-y-2">
           <h1 className="app-page-heading text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -41,9 +43,7 @@ export function ReleaseChangesHeader({
           </h1>
 
           <p className="max-w-2xl wrap-break-word text-sm leading-relaxed text-muted-foreground">
-            {isNoBaseline
-              ? "First successful deployment · no previous active deployment"
-              : `Deployment ${deploymentId} compared with ${baselineId}, the previous active deployment`}
+            {description}
           </p>
         </div>
 
@@ -53,7 +53,7 @@ export function ReleaseChangesHeader({
             className="inline-flex items-center gap-1.5 border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400"
           >
             <CheckCircle2 className="size-3.5 shrink-0" />
-            Succeeded
+            Report available
           </Badge>
 
           <Badge
@@ -83,7 +83,7 @@ export function ReleaseChangesHeader({
         type="button"
         variant="outline"
         onClick={onBack}
-        className="btn-surface h-10 w-full shrink-0 gap-2 sm:w-fit lg:self-center cursor-pointer"
+        className="btn-surface h-10 w-full shrink-0 cursor-pointer gap-2 sm:w-fit lg:self-center"
       >
         <ArrowLeft className="size-4 shrink-0" />
         Back to deployment

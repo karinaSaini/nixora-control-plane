@@ -1,11 +1,12 @@
 import { GitCompareArrows, Info } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
+import type { ReleaseDiffReport } from "@/lib/api/deployment-steps";
 
 type ComparisonSidebarProps = {
-  deploymentId: string;
-  baselineId: string;
+  report: ReleaseDiffReport;
   reportStatus: string;
+  comparedAt: string | null;
 };
 
 function DetailRow({
@@ -28,11 +29,39 @@ function DetailRow({
   );
 }
 
+function formatDate(value: string | null) {
+  if (!value) return "Not available";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Not available";
+  }
+
+  return `${date.toLocaleString("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  })} UTC`;
+}
+
+function formatSourceDetails(
+  sourceId: string | null,
+  fingerprint: string | null,
+) {
+  const details = [sourceId, fingerprint].filter(Boolean);
+
+  return details.length > 0 ? details.join(" · ") : "Not available";
+}
+
 export function ComparisonSidebar({
-  deploymentId,
-  baselineId,
+  report,
   reportStatus,
+  comparedAt,
 }: ComparisonSidebarProps) {
+  const baseline = report.baseline;
+  const target = report.target;
+
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4">
       <Card className="min-w-0 gap-0 rounded-xl border border-border bg-card p-4 shadow-none sm:p-5">
@@ -55,21 +84,36 @@ export function ComparisonSidebar({
         <div className="min-w-0">
           <DetailRow
             label="Baseline"
-            value={`${baselineId} · bnd_0049 · 3c7a1e0`}
+            value={baseline ? baseline.deployment_id : "No baseline available"}
           />
+
+          {baseline && (
+            <DetailRow
+              label="Baseline source"
+              value={formatSourceDetails(
+                baseline.source_id,
+                baseline.source_fingerprint,
+              )}
+            />
+          )}
+
+          <DetailRow label="This deployment" value={target.deployment_id} />
 
           <DetailRow
-            label="This deployment"
-            value={`${deploymentId} · bnd_0051 · e41b9d2`}
+            label="Target source"
+            value={formatSourceDetails(
+              target.source_id,
+              target.source_fingerprint,
+            )}
           />
 
-          <DetailRow label="Compared" value="Nov 2, 09:34 UTC" />
+          <DetailRow label="Compared" value={formatDate(comparedAt)} />
 
           <DetailRow label="Report status" value={reportStatus} />
 
           <DetailRow
             label="Versions"
-            value="release-diff-v1 · release-manifest-v1 · lockfile-normalizer-v1 · schema 1"
+            value={`${report.diff_version} · ${report.manifest_version} · ${report.dependency_parser_version} · schema ${report.schema_version}`}
           />
         </div>
       </Card>

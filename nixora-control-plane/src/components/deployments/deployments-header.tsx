@@ -1,18 +1,34 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Plus, ChevronDown } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { ApiWorkload } from "@/lib/api/workloads";
 
-export function DeploymentsHeader() {
+type DeploymentsHeaderProps = {
+  workloads: ApiWorkload[];
+  selectedWorkloadId: string;
+  onWorkloadChange: (workloadId: string) => void;
+};
+
+export function DeploymentsHeader({
+  workloads,
+  selectedWorkloadId,
+  onWorkloadChange,
+}: DeploymentsHeaderProps) {
   const router = useRouter();
 
   return (
     <header className="mb-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="app-table-muted mb-2 text-xs">Deployments</p>
-
           <h1 className="app-page-heading text-2xl font-semibold tracking-tight">
             Deployments
           </h1>
@@ -33,13 +49,44 @@ export function DeploymentsHeader() {
       </div>
 
       <div className="mt-5">
-        <button
-          type="button"
-          className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-[#29292F] bg-[#101012] px-3 text-xs font-medium text-[#E4E4E7] transition-colors hover:bg-white/5"
+        <Select
+          value={selectedWorkloadId}
+          onValueChange={(value) => onWorkloadChange(value ?? "all")}
         >
-          Workload: All
-          <ChevronDown className="size-3.5 text-[#85858F]" />
-        </button>
+          <SelectTrigger
+            size="default"
+            className="!h-10 w-47.5 !min-w-47.5 rounded-md cursor-pointer border-[#29292F] bg-[#101012] px-3 text-sm font-medium text-[#E4E4E7] shadow-none hover:border-[#3F3F46] hover:bg-white/5 focus-visible:border-[#3F3F46] focus-visible:ring-0"
+          >
+            <SelectValue placeholder="Workload: All" className="cursor-pointer">
+              {selectedWorkloadId === "all"
+                ? "Workload: All"
+                : workloads.find(
+                    (workload) => workload.id === selectedWorkloadId,
+                  )?.name}
+            </SelectValue>
+          </SelectTrigger>
+
+          <SelectContent
+            side="bottom"
+            align="start"
+            sideOffset={6}
+            className="min-w-36 border-[#29292F] bg-[#101012] text-[#E4E4E7] cursor-pointer"
+          >
+            <SelectItem value="all" className="text-xs">
+              Workload: All
+            </SelectItem>
+
+            {workloads.map((workload) => (
+              <SelectItem
+                key={workload.id}
+                value={workload.id}
+                className="text-xs"
+              >
+                {workload.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
     </header>
   );

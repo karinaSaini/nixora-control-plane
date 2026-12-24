@@ -199,6 +199,8 @@ export function WorkloadsList({ showError }: { showError: boolean }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [archiveError, setArchiveError] = useState<string | null>(null);
   const [isArchiving, setIsArchiving] = useState(false);
+  const [unarchiveError, setUnarchiveError] = useState<string | null>(null);
+  const [isUnarchiving, setIsUnarchiving] = useState(false);
 
   const [search, setSearch] = useState("");
   const [environment, setEnvironment] = useState("All");
@@ -360,6 +362,41 @@ export function WorkloadsList({ showError }: { showError: boolean }) {
       );
     } finally {
       setIsArchiving(false);
+    }
+  }
+
+  async function unarchiveWorkload(id: string) {
+    if (isUnarchiving) return;
+
+    setIsUnarchiving(true);
+    setUnarchiveError(null);
+
+    try {
+      const response = await apiRequest<ArchiveResponse>(
+        `/v1/workloads/${id}/unarchive`,
+        {
+          method: "POST",
+          headers: {
+            "Idempotency-Key": crypto.randomUUID(),
+          },
+        },
+      );
+
+      const updatedWorkload = mapApiWorkload(response.data.workload);
+
+      setWorkloads((previous) =>
+        previous.map((workload) =>
+          workload.id === updatedWorkload.id ? updatedWorkload : workload,
+        ),
+      );
+    } catch (error) {
+      setUnarchiveError(
+        error instanceof Error
+          ? error.message
+          : "Unable to unarchive workload. Please try again.",
+      );
+    } finally {
+      setIsUnarchiving(false);
     }
   }
 
@@ -536,6 +573,7 @@ export function WorkloadsList({ showError }: { showError: boolean }) {
                             onArchive={() =>
                               openArchiveDialog(workload.id, workload.name)
                             }
+                            onUnarchive={() => unarchiveWorkload(workload.id)}
                           />
                         </TableCell>
                       </TableRow>
@@ -610,6 +648,7 @@ export function WorkloadsList({ showError }: { showError: boolean }) {
                         onArchive={() =>
                           openArchiveDialog(workload.id, workload.name)
                         }
+                        onUnarchive={() => unarchiveWorkload(workload.id)}
                       />
                     </div>
                   </div>
@@ -664,6 +703,13 @@ export function WorkloadsList({ showError }: { showError: boolean }) {
       {archiveError && (
         <p className="mt-3 text-sm text-destructive" role="alert">
           {archiveError}
+        </p>
+      )}
+
+      {/* Unarchive error */}
+      {unarchiveError && (
+        <p className="mt-3 text-sm text-destructive" role="alert">
+          {unarchiveError}
         </p>
       )}
 
@@ -743,6 +789,7 @@ function WorkloadActions({
   onHistory,
   onEdit,
   onArchive,
+  onUnarchive,
 }: {
   name: string;
   status: "Ready" | "Archived";
@@ -750,6 +797,7 @@ function WorkloadActions({
   onHistory: () => void;
   onEdit: () => void;
   onArchive: () => void;
+  onUnarchive: () => void;
 }) {
   const isArchived = status === "Archived";
 
@@ -782,6 +830,16 @@ function WorkloadActions({
           <History size={15} className="app-workload-dropdown-icon" />
           Deployment history
         </DropdownMenuItem>
+
+        {isArchived && (
+          <DropdownMenuItem
+            onClick={onUnarchive}
+            className="app-workload-dropdown-item cursor-pointer gap-2.5 rounded-md px-3 py-2.5 text-xs"
+          >
+            <Archive size={15} className="app-workload-dropdown-icon" />
+            Unarchive workload
+          </DropdownMenuItem>
+        )}
 
         {!isArchived && (
           <>
@@ -839,15 +897,19 @@ function EmptyState({ isFiltered }: { isFiltered: boolean }) {
   }
 
   return (
-    <>
-      <Layers3 className="app-empty-icon mx-auto mb-3 size-6" />
+    <div className="flex min-h-40 w-full flex-col items-center justify-center px-5 py-8 text-center sm:min-h-70">
+      <div className="mb-5 flex size-12 items-center justify-center rounded-xl border border-border bg-muted/30">
+        <Layers3 className="size-5 text-muted-foreground" />
+      </div>
 
-      <p className="app-empty-title text-sm font-medium">No workloads yet</p>
+      <h3 className="text-sm font-semibold tracking-tight text-foreground">
+        No workloads yet
+      </h3>
 
-      <p className="app-empty-description mt-1 text-xs">
+      <p className="mt-2 max-w-sm text-xs leading-relaxed text-muted-foreground sm:text-sm">
         Your workloads will appear here once you create your first workload.
       </p>
-    </>
+    </div>
   );
 }
 

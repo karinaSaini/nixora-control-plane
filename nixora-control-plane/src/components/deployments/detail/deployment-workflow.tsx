@@ -12,6 +12,8 @@ import {
   LoaderCircle,
 } from "lucide-react";
 
+import type { DeploymentWorkflowStep } from "@/lib/api/deployment-steps";
+
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -31,6 +33,7 @@ type DeploymentStatus =
 type DeploymentWorkflowProps = {
   status: DeploymentStatus;
   failedStage?: string;
+  workflowSteps: Record<string, DeploymentWorkflowStep>;
 };
 
 type Stage = {
@@ -40,6 +43,22 @@ type Stage = {
   description: string;
   detail: string;
 };
+
+function formatStepTime(value?: string | null): string | null {
+  if (!value) return null;
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return null;
+
+  return date.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+    timeZone: "UTC",
+  });
+}
 
 const stages: Stage[] = [
   {
@@ -134,6 +153,7 @@ const cancelledCompletedStageCount = 4;
 export function DeploymentWorkflow({
   status,
   failedStage,
+  workflowSteps,
 }: DeploymentWorkflowProps) {
   const [expandedStages, setExpandedStages] = useState<string[]>([]);
 
@@ -172,24 +192,30 @@ export function DeploymentWorkflow({
           {stages.map((stage, index) => {
             const isCancelled = status === "cancelled";
 
-            const isFailed = status === "failed" && index === failedIndex;
+            const step = stage.worker ? workflowSteps[stage.worker] : undefined;
 
-            const isNotRun =
-              isCancelled && index >= cancelledCompletedStageCount;
+            const isFailed = stage.worker
+              ? step?.status === "failed"
+              : status === "failed" && index === failedIndex;
 
-            const isCompleted = isCancelled
-              ? index < cancelledCompletedStageCount
-              : status === "failed"
-                ? index < failedIndex
-                : index < currentIndex;
+            const isCompleted = stage.worker
+              ? step?.status === "succeeded"
+              : status === "success" ||
+                (status !== "awaiting_approval" &&
+                  status !== "queued" &&
+                  index < currentIndex);
 
-            const isCurrent =
-              status !== "failed" &&
-              status !== "cancelled" &&
-              index === currentIndex &&
-              status !== "success";
+            const isCurrent = stage.worker
+              ? step?.status === "running"
+              : status !== "failed" &&
+                status !== "cancelled" &&
+                index === currentIndex &&
+                status !== "success";
 
             const isQueued = status === "queued" && index === 1;
+
+            const isNotRun =
+              isCancelled && !isCompleted && !isCurrent && !isFailed;
 
             const isExpanded = expandedStages.includes(stage.id);
 
@@ -265,9 +291,9 @@ export function DeploymentWorkflow({
                           </span>
                         )}
 
-                        {isCurrent && status !== "awaiting_approval" && (
+                        {step && (
                           <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                            attempt 1
+                            attempt {step.attempt}
                           </code>
                         )}
                       </div>
@@ -314,26 +340,28 @@ export function DeploymentWorkflow({
                         "Failed"
                       ) : isNotRun ? (
                         "Not run"
-                      ) : status === "awaiting_approval" && index === 0 ? (
-                        "Due 10:28 UTC"
-                      ) : isCompleted ? (
-                        index === 0 ? (
-                          "09:31 UTC"
-                        ) : index === 1 ? (
-                          "09:31:05"
-                        ) : (
+                      ) : stage.worker ? (
+                        step ? (
                           <>
-                            <span>09:31:09</span>
-                            <ArrowRight className="size-3 shrink-0" />
-                            <span>09:31:16</span>
+                            <span>
+                              {formatStepTime(step.started_at) ?? "—"}
+                            </span>
+                            {step.finished_at && (
+                              <>
+                                <ArrowRight className="size-3 shrink-0" />
+                                <span>{formatStepTime(step.finished_at)}</span>
+                              </>
+                            )}
                           </>
-                        )
-                      ) : isCurrent ? (
-                        status === "queued" ? (
-                          "—"
                         ) : (
-                          "Started · 2s"
+                          "Not started"
                         )
+                      ) : isCompleted ? (
+                        "Completed"
+                      ) : isCurrent && status === "awaiting_approval" ? (
+                        "Awaiting approval"
+                      ) : isQueued ? (
+                        "Waiting"
                       ) : (
                         "—"
                       )}

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
+import { fetchDeploymentApprovals } from "@/lib/api/approvals";
+
 import { AppLayout } from "@/components/layout/app-layout";
 import { DeploymentHeader } from "@/components/deployments/detail/deployment-header";
 import { DeploymentStatusBanner } from "@/components/deployments/detail/deployment-status-banner";
@@ -13,9 +15,23 @@ import {
 import { DeploymentSiteUrl } from "@/components/deployments/detail/deployment-site-url";
 import { DeploymentSnapshot } from "@/components/deployments/detail/deployment-snapshot";
 import { DeploymentWorkflow } from "@/components/deployments/detail/deployment-workflow";
+import {
+  DeploymentSecurityChecks,
+  type SecurityCheckStatus,
+} from "@/components/deployments/detail/deployment-security-checks";
 import { DeploymentDetailSkeleton } from "@/components/deployments/detail/deployment-detail-skeleton";
+import { DeploymentReleaseChanges } from "@/components/deployments/detail/deployment-release-changes";
 import { fetchAllApiWorkloads } from "@/lib/api/workloads";
+import { DeploymentLogs } from "@/components/deployments/detail/deployment-logs";
 
+import {
+  fetchDeploymentStep,
+  fetchDeploymentWorkflowStep,
+  type ClientBundleScanReport,
+  type DeploymentStep,
+  type DeploymentWorkflowStep,
+  type ReleaseDiffReport,
+} from "@/lib/api/deployment-steps";
 import { apiRequest } from "@/lib/api";
 
 type DeploymentStatus =
@@ -112,10 +128,64 @@ type ApiEnvelope<T> = {
   data: T;
 };
 
+type ComparisonStatus =
+  | "compared"
+  | "partial"
+  | "no_baseline"
+  | "comparing"
+  | "waiting"
+  | "failed"
+  | "error";
+
 function mapDeploymentStatus(
   status: BackendDeploymentStatus,
 ): DeploymentStatus {
   return status === "succeeded" ? "success" : status;
+}
+
+function mapSecurityCheckStatus(
+  step: DeploymentWorkflowStep | undefined,
+  report: ClientBundleScanReport | null,
+  failureCode?: string | null,
+): SecurityCheckStatus {
+  if (step?.status === "running") {
+    return "running";
+  }
+
+  if (report) {
+    switch (report.status) {
+      case "passed":
+        return "passed";
+
+      case "warnings":
+        return report.policy_action === "report_only"
+          ? "report_only"
+          : "warnings";
+
+      case "blocked":
+        return "blocked";
+
+      case "unavailable":
+        return "unavailable";
+
+      case "skipped":
+        return "skipped";
+    }
+  }
+
+  if (failureCode === "CLIENT_BUNDLE_SECRET_DETECTED") {
+    return "blocked";
+  }
+
+  if (failureCode === "CLIENT_BUNDLE_SCAN_UNAVAILABLE") {
+    return "unavailable";
+  }
+
+  if (step?.status === "failed" || step?.status === "succeeded") {
+    return "unavailable";
+  }
+
+  return "queued";
 }
 
 function formatDate(value?: string | null) {
@@ -140,6 +210,36 @@ function formatEventPayload(payload?: Record<string, unknown> | null) {
   return JSON.stringify(payload, null, 2);
 }
 
+function getErrorStatus(error: unknown): number | undefined {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    typeof error.status === "number"
+  ) {
+    return error.status;
+  }
+
+  return undefined;
+}
+
+function getStepErrorMessage(step: DeploymentStep): string {
+  if (typeof step.error === "string") {
+    return step.error;
+  }
+
+  if (
+    typeof step.error === "object" &&
+    step.error !== null &&
+    "message" in step.error &&
+    typeof step.error.message === "string"
+  ) {
+    return step.error.message;
+  }
+
+  return "The release comparison step failed.";
+}
+
 export default function DeploymentDetailPage() {
   const params = useParams<{ deploymentId: string }>();
   const router = useRouter();
@@ -149,7 +249,20 @@ export default function DeploymentDetailPage() {
   const [workloadName, setWorkloadName] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [approvalDeadline, setApprovalDeadline] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<DeploymentTab>("overview");
+
+  const [releaseDiff, setReleaseDiff] = useState<ReleaseDiffReport | null>(
+    null,
+  );
+  const [releaseStep, setReleaseStep] = useState<DeploymentStep | null>(null);
+  const [workflowSteps, setWorkflowSteps] = useState<
+    Record<string, DeploymentWorkflowStep>
+  >({});
+  const [comparisonStatus, setComparisonStatus] =
+    useState<ComparisonStatus>("waiting");
+  const [comparisonError, setComparisonError] = useState<string | null>(null);
+  const [comparisonRefreshKey, setComparisonRefreshKey] = useState(0);
 
   const fetchDeployment = useCallback(async () => {
     if (!deploymentId) return;
@@ -190,6 +303,194 @@ export default function DeploymentDetailPage() {
   useEffect(() => {
     void fetchDeployment();
   }, [fetchDeployment]);
+
+  useEffect(() => {
+    if (!deploymentId || data?.deployment.status !== "awaiting_approval") {
+      setApprovalDeadline(null);
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadApprovalDeadline() {
+      try {
+        const approvals = await fetchDeploymentApprovals(deploymentId);
+
+        const pendingApproval = approvals.find(
+          (approval) => approval.status === "pending",
+        );
+
+        if (!cancelled) {
+          setApprovalDeadline(pendingApproval?.deadline_at ?? null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setApprovalDeadline(null);
+          console.error("Unable to load deployment approval deadline:", err);
+        }
+      }
+    }
+
+    void loadApprovalDeadline();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [deploymentId, data?.deployment.status]);
+
+  useEffect(() => {
+    if (!deploymentId) return;
+
+    let cancelled = false;
+    let attempts = 0;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+
+    const loadReleaseDiff = async () => {
+      try {
+        const result = await fetchDeploymentStep(deploymentId, "release_diff");
+
+        if (cancelled) return;
+
+        setReleaseStep(result);
+        setComparisonError(null);
+
+        if (result.status === "failed") {
+          setReleaseDiff(null);
+          setComparisonStatus("failed");
+          setComparisonError(getStepErrorMessage(result));
+          return;
+        }
+
+        if (result.status === "pending" || result.status === "running") {
+          setComparisonStatus("comparing");
+        } else {
+          if (!result.output) {
+            setReleaseDiff(null);
+            setComparisonStatus("error");
+            setComparisonError(
+              "The release comparison step returned no report.",
+            );
+            return;
+          }
+
+          setReleaseDiff(result.output);
+          setComparisonStatus(
+            result.output.status === "ready"
+              ? "compared"
+              : result.output.status,
+          );
+          return;
+        }
+      } catch (err) {
+        if (cancelled) return;
+
+        if (getErrorStatus(err) === 404) {
+          setComparisonStatus("waiting");
+        } else {
+          setReleaseDiff(null);
+          setComparisonStatus("error");
+          setComparisonError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load the release comparison.",
+          );
+          return;
+        }
+      }
+
+      attempts += 1;
+
+      if (attempts < 30) {
+        timeout = setTimeout(loadReleaseDiff, 3000);
+      } else {
+        setComparisonStatus("error");
+        setComparisonError(
+          "The release comparison has not become available yet. Try again.",
+        );
+      }
+    };
+
+    setReleaseDiff(null);
+    setReleaseStep(null);
+    setComparisonError(null);
+    setComparisonStatus("comparing");
+
+    void loadReleaseDiff();
+
+    return () => {
+      cancelled = true;
+
+      if (timeout) {
+        clearTimeout(timeout);
+      }
+    };
+  }, [deploymentId, comparisonRefreshKey]);
+
+  useEffect(() => {
+    if (!deploymentId) return;
+
+    let cancelled = false;
+    let attempts = 0;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+
+    const stepNames = [
+      "analyzer",
+      "planner",
+      "builder",
+      "client_bundle_secret_scan",
+      "cloudflare_deployer",
+      "health_verifier",
+    ];
+
+    const loadWorkflowSteps = async () => {
+      const results = await Promise.allSettled(
+        stepNames.map((stepName) =>
+          fetchDeploymentWorkflowStep(deploymentId, stepName),
+        ),
+      );
+
+      if (cancelled) return;
+
+      const updatedSteps: Record<string, DeploymentWorkflowStep> = {};
+
+      results.forEach((result, index) => {
+        if (result.status === "fulfilled") {
+          updatedSteps[stepNames[index]] = result.value;
+        } else {
+          const error = result.reason;
+
+          if (getErrorStatus(error) !== 404) {
+            console.error(
+              `Unable to load deployment step ${stepNames[index]}:`,
+              error,
+            );
+          }
+        }
+      });
+
+      setWorkflowSteps((current) => ({
+        ...current,
+        ...updatedSteps,
+      }));
+
+      attempts += 1;
+
+      if (attempts < 30) {
+        timeout = setTimeout(loadWorkflowSteps, 3000);
+      }
+    };
+
+    setWorkflowSteps({});
+    void loadWorkflowSteps();
+
+    return () => {
+      cancelled = true;
+
+      if (timeout) {
+        clearTimeout(timeout);
+      }
+    };
+  }, [deploymentId]);
 
   const handleCreateDeployment = () => {
     router.push("/deployments/new");
@@ -236,6 +537,21 @@ export default function DeploymentDetailPage() {
 
   const status = mapDeploymentStatus(deployment.status);
 
+  const securityStep = workflowSteps["client_bundle_secret_scan"];
+
+  const securityReport =
+    securityStep?.output &&
+    typeof securityStep.output === "object" &&
+    !Array.isArray(securityStep.output)
+      ? (securityStep.output as ClientBundleScanReport)
+      : null;
+
+  const securityStatus = mapSecurityCheckStatus(
+    securityStep,
+    securityReport,
+    deployment.failure_code,
+  );
+
   const sourceType =
     source?.kind === "github" || source?.kind === "bundle"
       ? source.kind
@@ -276,10 +592,14 @@ export default function DeploymentDetailPage() {
             router.push(`/deployments/${deploymentId}/approval`)
           }
           onCreateDeployment={handleCreateDeployment}
+          onRollback={() =>
+            router.push(`/deployments/${deploymentId}/rollback`)
+          }
         />
 
         <DeploymentStatusBanner
           status={status}
+          decisionDeadline={approvalDeadline}
           onReviewApproval={() =>
             router.push(`/deployments/${deploymentId}/approval`)
           }
@@ -294,7 +614,27 @@ export default function DeploymentDetailPage() {
         {activeTab === "overview" && (
           <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.9fr)_minmax(340px,1fr)]">
             <div className="min-w-0 space-y-5">
-              <DeploymentWorkflow status={status} />
+              <DeploymentWorkflow
+                status={status}
+                workflowSteps={workflowSteps}
+              />
+
+              <DeploymentSecurityChecks
+                status={securityStatus}
+                report={securityReport}
+                isDeploymentFailed={deployment.status === "failed"}
+              />
+
+              <DeploymentReleaseChanges
+                comparisonStatus={comparisonStatus}
+                report={releaseDiff}
+                comparedAt={releaseStep?.finished_at ?? null}
+                errorMessage={comparisonError}
+                onViewChanges={() =>
+                  router.push(`/deployments/${deploymentId}/release-changes`)
+                }
+                onRetry={() => setComparisonRefreshKey((value) => value + 1)}
+              />
 
               {deployment.failure_code && (
                 <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-4">
@@ -423,16 +763,7 @@ export default function DeploymentDetailPage() {
           </div>
         )}
 
-        {activeTab === "logs" && (
-          <div className="rounded-xl border border-border bg-card p-6">
-            <p className="text-sm font-medium text-foreground">
-              Deployment logs
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Log data is not connected yet.
-            </p>
-          </div>
-        )}
+        {activeTab === "logs" && <DeploymentLogs deploymentId={deploymentId} />}
 
         {activeTab === "steps" && (
           <div className="rounded-xl border border-border bg-card p-6">

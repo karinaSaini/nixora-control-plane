@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
 import { AppLayout } from "@/components/layout/app-layout";
@@ -12,120 +12,249 @@ import { BuildOutputSection } from "@/components/deployments/release-changes/bui
 import { ComparisonSidebar } from "@/components/deployments/release-changes/comparison-sidebar";
 import { NoBaselineView } from "@/components/deployments/release-changes/no-baseline-view";
 
-type ComparisonState =
-  | "compared"
-  | "partial_artifact"
-  | "partial_lockfile"
-  | "partial_source_manifest"
-  | "lists_truncated"
-  | "no_baseline";
+import {
+  fetchDeploymentStep,
+  type DeploymentStep,
+  type ReleaseDiffReport,
+} from "@/lib/api/deployment-steps";
+
+type LoadState =
+  | "loading"
+  | "waiting"
+  | "running"
+  | "ready"
+  | "failed"
+  | "error"
+  | "timeout";
+
+function getErrorStatus(error: unknown): number | undefined {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    typeof error.status === "number"
+  ) {
+    return error.status;
+  }
+
+  return undefined;
+}
 
 export default function ReleaseChangesPage() {
   const params = useParams<{ deploymentId: string }>();
   const router = useRouter();
 
   const deploymentId = params.deploymentId;
-  const baselineId = "dpl_0181";
 
-  const [comparisonState, setComparisonState] =
-    useState<ComparisonState>("compared");
+  const [step, setStep] = useState<DeploymentStep | null>(null);
+  const [loadState, setLoadState] = useState<LoadState>("loading");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  const isPartialArtifact = comparisonState === "partial_artifact";
-  const isPartialLockfile = comparisonState === "partial_lockfile";
-  const isPartialSourceManifest = comparisonState === "partial_source_manifest";
-  const isListsTruncated = comparisonState === "lists_truncated";
-  const isNoBaseline = comparisonState === "no_baseline";
+  useEffect(() => {
+    let cancelled = false;
+    let attempts = 0;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
 
-  const isPartial =
-    isPartialArtifact || isPartialLockfile || isPartialSourceManifest;
+    const loadStep = async () => {
+      try {
+        const result = await fetchDeploymentStep(deploymentId, "release_diff");
 
-  const reportStatus = isNoBaseline
-    ? "no_baseline"
-    : isPartialArtifact
-      ? "partial · artifacts comparison unavailable"
-      : isPartialLockfile
-        ? "partial · lockfile comparison unavailable"
-        : isPartialSourceManifest
-          ? "partial · source comparison unavailable"
-          : "ready";
+        if (cancelled) return;
+
+        setStep(result);
+        setErrorMessage(null);
+
+        if (result.status === "failed") {
+          setLoadState("failed");
+          return;
+        }
+
+        if (result.status === "pending" || result.status === "running") {
+          setLoadState("running");
+        } else {
+          if (!result.output) {
+            setLoadState("error");
+            setErrorMessage("The release comparison step returned no report.");
+            return;
+          }
+
+          setLoadState("ready");
+          return;
+        }
+      } catch (error) {
+        if (cancelled) return;
+
+        if (getErrorStatus(error) === 404) {
+          setLoadState("waiting");
+        } else {
+          setLoadState("error");
+          setErrorMessage(
+            error instanceof Error
+              ? error.message
+              : "Unable to load the release comparison.",
+          );
+          return;
+        }
+      }
+
+      attempts += 1;
+
+      if (attempts < 30) {
+        timeout = setTimeout(loadStep, 3000);
+      } else {
+        setLoadState("timeout");
+      }
+    };
+
+    setStep(null);
+    setErrorMessage(null);
+    setLoadState("loading");
+
+    void loadStep();
+
+    return () => {
+      cancelled = true;
+
+      if (timeout) {
+        clearTimeout(timeout);
+      }
+    };
+  }, [deploymentId, refreshKey]);
+
+  const report: ReleaseDiffReport | null = step?.output ?? null;
+
+  const isNoBaseline = report?.status === "no_baseline";
+  const isPartial = report?.status === "partial";
+
+  const reportStatus = report ? report.status : (step?.status ?? loadState);
 
   return (
     <AppLayout>
       <section className="mx-auto w-full max-w-[1600px] space-y-5 px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
-        {/* Preview State */}
-        <div className="flex items-center justify-end gap-2">
-          <span className="text-xs text-muted-foreground">Preview state</span>
-
-          <select
-            value={comparisonState}
-            onChange={(event) =>
-              setComparisonState(event.target.value as ComparisonState)
-            }
-            className="h-9 rounded-lg border border-border bg-card px-3 text-xs text-foreground"
-          >
-            <option value="compared">Compared</option>
-
-            <option value="partial_artifact">
-              Partial · Artifact unavailable
-            </option>
-
-            <option value="partial_lockfile">
-              Partial · Lockfile unavailable
-            </option>
-
-            <option value="partial_source_manifest">
-              Partial · Source manifest incomplete
-            </option>
-
-            <option value="lists_truncated">Lists truncated</option>
-
-            <option value="no_baseline">No baseline · First deployment</option>
-          </select>
-        </div>
-
-        {/* Page Header */}
-        <ReleaseChangesHeader
-          deploymentId={deploymentId}
-          baselineId={baselineId}
-          isNoBaseline={isNoBaseline}
-          isPartial={isPartial}
-          onBack={() => router.push(`/deployments/${deploymentId}`)}
-        />
-
-        {/* Read-only / Partial / No Baseline Notice */}
-        <ComparisonNotice isNoBaseline={isNoBaseline} isPartial={isPartial} />
-
-        {/* Normal Comparison Report */}
-        {!isNoBaseline && (
-          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.9fr)_minmax(280px,0.95fr)]">
-            {/* Left Column */}
-            <div className="min-w-0 space-y-5">
-              <SourceFilesSection
-                isPartialSourceManifest={isPartialSourceManifest}
-                isListsTruncated={isListsTruncated}
-              />
-
-              <DependenciesSection isPartialLockfile={isPartialLockfile} />
-
-              <BuildOutputSection
-                isPartialArtifact={isPartialArtifact}
-                baselineId={baselineId}
-              />
-            </div>
-
-            {/* Right Column */}
-            <aside className="min-w-0 lg:sticky lg:top-5">
-              <ComparisonSidebar
-                deploymentId={deploymentId}
-                baselineId={baselineId}
-                reportStatus={reportStatus}
-              />
-            </aside>
+        {loadState === "loading" && (
+          <div className="rounded-xl border border-border p-6 text-sm text-muted-foreground">
+            Loading release comparison…
           </div>
         )}
 
-        {/* No Baseline View */}
-        {isNoBaseline && <NoBaselineView deploymentId={deploymentId} />}
+        {(loadState === "waiting" || loadState === "running") && (
+          <div className="flex flex-col gap-3 rounded-xl border border-border p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-medium">
+                {loadState === "waiting"
+                  ? "Waiting for release comparison"
+                  : "Comparing deployment changes"}
+              </p>
+
+              <p className="mt-1 text-sm text-muted-foreground">
+                {loadState === "waiting"
+                  ? "The release comparison step has not been created yet."
+                  : "The backend is generating the comparison report."}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setRefreshKey((value) => value + 1)}
+              className="text-sm font-medium text-primary hover:underline"
+            >
+              Refresh
+            </button>
+          </div>
+        )}
+
+        {(loadState === "failed" || loadState === "error") && (
+          <div className="flex flex-col gap-3 rounded-xl border border-border p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-medium">
+                {loadState === "failed"
+                  ? "Release comparison failed"
+                  : "Unable to load release comparison"}
+              </p>
+
+              <p className="mt-1 text-sm text-muted-foreground">
+                {errorMessage ??
+                  (typeof step?.error === "string"
+                    ? step.error
+                    : "The comparison report is currently unavailable.")}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setRefreshKey((value) => value + 1)}
+              className="text-sm font-medium text-primary hover:underline"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
+        {loadState === "timeout" && (
+          <div className="flex flex-col gap-3 rounded-xl border border-border p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-medium">
+                Release comparison is taking longer than expected
+              </p>
+
+              <p className="mt-1 text-sm text-muted-foreground">
+                The report has not become available yet. You can try loading it
+                again.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setRefreshKey((value) => value + 1)}
+              className="text-sm font-medium text-primary hover:underline"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
+        {report && loadState === "ready" && (
+          <>
+            <ReleaseChangesHeader
+              report={report}
+              onBack={() => router.push(`/deployments/${deploymentId}`)}
+            />
+
+            <ComparisonNotice
+              isNoBaseline={isNoBaseline}
+              isPartial={isPartial}
+            />
+
+            {!isNoBaseline && (
+              <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+                <div className="min-w-0 space-y-5">
+                  <SourceFilesSection
+                    sourceFiles={report.source_files}
+                    manifestVersion={report.manifest_version}
+                  />
+
+                  <DependenciesSection dependencies={report.dependencies} />
+
+                  <BuildOutputSection artifacts={report.artifacts} />
+                </div>
+
+                <ComparisonSidebar
+                  report={report}
+                  reportStatus={reportStatus}
+                  comparedAt={step?.finished_at ?? null}
+                />
+              </div>
+            )}
+
+            {isNoBaseline && (
+              <NoBaselineView
+                report={report}
+                comparedAt={step?.finished_at ?? null}
+              />
+            )}
+          </>
+        )}
       </section>
     </AppLayout>
   );

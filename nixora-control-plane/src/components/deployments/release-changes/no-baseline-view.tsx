@@ -1,9 +1,11 @@
 import { ArrowRight, GitCompareArrows, Info } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
+import type { ReleaseDiffReport } from "@/lib/api/deployment-steps";
 
 type NoBaselineViewProps = {
-  deploymentId: string;
+  report: ReleaseDiffReport;
+  comparedAt: string | null;
 };
 
 function DetailRow({
@@ -26,7 +28,27 @@ function DetailRow({
   );
 }
 
-export function NoBaselineView({ deploymentId }: NoBaselineViewProps) {
+function formatDate(value: string | null) {
+  if (!value) return "Not available";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Not available";
+  }
+
+  return `${date.toLocaleString("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  })} UTC`;
+}
+
+export function NoBaselineView({ report, comparedAt }: NoBaselineViewProps) {
+  const target = report.target;
+
+  const versions = `${report.diff_version} · ${report.manifest_version} · ${report.dependency_parser_version} · schema ${report.schema_version}`;
+
   return (
     <Card className="min-w-0 gap-0 rounded-xl border border-border bg-card p-4 shadow-none sm:p-5">
       <div className="mb-5 flex min-w-0 items-center gap-3">
@@ -36,11 +58,12 @@ export function NoBaselineView({ deploymentId }: NoBaselineViewProps) {
 
         <div className="min-w-0">
           <h2 className="text-sm font-semibold leading-5 text-foreground">
-            First deployment
+            No baseline available
           </h2>
 
           <p className="mt-1 text-xs text-muted-foreground">
-            No previous deployment available for comparison
+            No previous successful active deployment was available for
+            comparison
           </p>
         </div>
       </div>
@@ -52,7 +75,7 @@ export function NoBaselineView({ deploymentId }: NoBaselineViewProps) {
           </p>
 
           <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-            None · no earlier active deployment
+            None · no active successful deployment
           </p>
         </div>
 
@@ -66,13 +89,13 @@ export function NoBaselineView({ deploymentId }: NoBaselineViewProps) {
           </p>
 
           <p className="mt-1.5 break-all font-mono text-xs leading-relaxed text-foreground">
-            {deploymentId} · bnd_0051 · e41b9d2
+            {target.deployment_id}
           </p>
         </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs leading-relaxed text-muted-foreground">
-        <span>Compared Nov 2, 09:34 UTC</span>
+        <span>Compared {formatDate(comparedAt)}</span>
         <span aria-hidden="true">·</span>
         <span>Read-only comparison</span>
         <span aria-hidden="true">·</span>
@@ -89,7 +112,7 @@ export function NoBaselineView({ deploymentId }: NoBaselineViewProps) {
         </p>
       </div>
 
-      <details open className="group mt-5  pt-4">
+      <details open className="group mt-5 pt-4">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md text-sm font-medium text-foreground outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&::-webkit-details-marker]:hidden">
           <span>Comparison details</span>
 
@@ -103,21 +126,15 @@ export function NoBaselineView({ deploymentId }: NoBaselineViewProps) {
         </summary>
 
         <div className="mt-3 min-w-0">
-          <DetailRow label="Baseline" value="none" />
+          <DetailRow label="Baseline" value="None" />
 
-          <DetailRow
-            label="This deployment"
-            value={`${deploymentId} · bnd_0051 · e41b9d2`}
-          />
+          <DetailRow label="This deployment" value={target.deployment_id} />
 
-          <DetailRow label="Compared" value="Nov 2, 09:34 UTC" />
+          <DetailRow label="Compared" value={formatDate(comparedAt)} />
 
-          <DetailRow label="Report status" value="no_baseline" />
+          <DetailRow label="Report status" value={report.status} />
 
-          <DetailRow
-            label="Versions"
-            value="release-diff-v1 · release-manifest-v1 · lockfile-normalizer-v1 · schema 1"
-          />
+          <DetailRow label="Versions" value={versions} />
         </div>
       </details>
     </Card>
