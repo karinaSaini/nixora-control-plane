@@ -23,10 +23,6 @@ export function OrganizationHeader({
   return (
     <div className=" border-border">
       <div className="mb-6">
-        <p className="mb-2 text-sm text-muted-foreground">
-          Organization settings
-        </p>
-
         <h1 className="app-page-heading text-2xl font-semibold tracking-tight sm:text-3xl">
           {title}
         </h1>

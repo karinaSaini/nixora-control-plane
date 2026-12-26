@@ -29,7 +29,7 @@ export type GitHubSource = {
 type DeploymentSourceProps = {
   sourceType: SourceType;
   onSourceTypeChange: (source: SourceType) => void;
-  bundle: BundleSource;
+  bundle: BundleSource | null;
   githubConnected: boolean;
   githubSource?: GitHubSource | null;
   onConnectGitHub?: () => void;
@@ -164,7 +164,7 @@ export function DeploymentSource({
         </div>
 
         {/* Verified bundle details */}
-        {sourceType === "bundle" && (
+        {sourceType === "bundle" && bundle && (
           <div className="mt-3 rounded-lg border border-border bg-muted p-3.5 sm:p-4">
             <div className="flex flex-wrap items-center gap-2">
               <File className="size-4 text-muted-foreground" />
@@ -174,7 +174,7 @@ export function DeploymentSource({
               </span>
 
               {bundle.verified && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-(--status-success)/30 bg-(--status-success)/10 px-2 py-0.5 text-[10px] font-medium text-(--status-success)">
+                <span className="inline-flex items-center gap-1 rounded-full bg-(--status-success)/10 px-2 py-0.5 text-[10px] font-medium text-(--status-success)">
                   <ShieldCheck className="size-3" />
                   Verified
                 </span>

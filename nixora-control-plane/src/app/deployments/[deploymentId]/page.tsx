@@ -250,6 +250,7 @@ export default function DeploymentDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [approvalDeadline, setApprovalDeadline] = useState<string | null>(null);
+  const [requestedBy, setRequestedBy] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<DeploymentTab>("overview");
 
   const [releaseDiff, setReleaseDiff] = useState<ReleaseDiffReport | null>(
@@ -305,38 +306,46 @@ export default function DeploymentDetailPage() {
   }, [fetchDeployment]);
 
   useEffect(() => {
-    if (!deploymentId || data?.deployment.status !== "awaiting_approval") {
+    if (!deploymentId || !data?.deployment) {
       setApprovalDeadline(null);
+      setRequestedBy(null);
       return;
     }
 
     let cancelled = false;
 
-    async function loadApprovalDeadline() {
+    async function loadApprovalDetails() {
       try {
         const approvals = await fetchDeploymentApprovals(deploymentId);
 
+        const latestApproval = approvals[approvals.length - 1];
         const pendingApproval = approvals.find(
           (approval) => approval.status === "pending",
         );
 
         if (!cancelled) {
-          setApprovalDeadline(pendingApproval?.deadline_at ?? null);
+          setRequestedBy(latestApproval?.requester_name ?? null);
+          setApprovalDeadline(
+            data?.deployment.status === "awaiting_approval"
+              ? pendingApproval?.deadline_at ?? null
+              : null,
+          );
         }
       } catch (err) {
         if (!cancelled) {
           setApprovalDeadline(null);
-          console.error("Unable to load deployment approval deadline:", err);
+          setRequestedBy(null);
+          console.error("Unable to load deployment approval details:", err);
         }
       }
     }
 
-    void loadApprovalDeadline();
+    void loadApprovalDetails();
 
     return () => {
       cancelled = true;
     };
-  }, [deploymentId, data?.deployment.status]);
+  }, [deploymentId, data?.deployment]);
 
   useEffect(() => {
     if (!deploymentId) return;
@@ -583,6 +592,7 @@ export default function DeploymentDetailPage() {
           workloadName={workloadName}
           environment={snapshot?.environment}
           status={status}
+          requestedBy={requestedBy ?? undefined}
           sourceType={sourceType}
           sourceRevision={source?.commit_sha ?? source?.id}
           target={result?.deployment_type}

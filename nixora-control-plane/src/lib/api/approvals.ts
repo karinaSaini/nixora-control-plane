@@ -13,6 +13,7 @@ export type ApiDeploymentApproval = {
   id: string;
   deployment_id: string;
   requester_id: string;
+  requester_name: string | null;
   status: ApprovalStatus;
   decision: ApprovalDecision | null;
   approver_id: string | null;
@@ -58,4 +59,42 @@ export async function submitDeploymentApproval(
   });
 
   return response.data.approval;
+}
+
+export type ApiOrganizationApproval = ApiDeploymentApproval & {
+  workload_name: string | null;
+  deployment_status: string | null;
+  deployment_created_at: string | null;
+};
+
+type OrganizationApprovalsResponse = {
+  data: {
+    approvals: ApiOrganizationApproval[];
+    pagination: {
+      limit: number;
+      offset: number;
+      has_more: boolean;
+    };
+  };
+};
+
+export async function fetchOrganizationApprovals(
+  status?: ApprovalStatus,
+  limit = 100,
+  offset = 0,
+): Promise<OrganizationApprovalsResponse["data"]> {
+  const params = new URLSearchParams({
+    limit: String(limit),
+    offset: String(offset),
+  });
+
+  if (status) {
+    params.set("status", status);
+  }
+
+  const response = await apiRequest<OrganizationApprovalsResponse>(
+    `/v1/approvals?${params.toString()}`,
+  );
+
+  return response.data;
 }

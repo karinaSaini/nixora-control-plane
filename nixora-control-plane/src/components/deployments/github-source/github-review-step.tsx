@@ -13,8 +13,6 @@ import {
   RefreshCw,
   Clock3,
   XCircle,
-  Archive,
-  ShieldAlert,
 } from "lucide-react";
 
 export type GitHubSourceReview = {
@@ -48,6 +46,7 @@ type GitHubReviewStepProps = {
   added?: boolean;
   loading?: boolean;
   status?: GitHubReviewStatus;
+  error?: string;
   onBackToDeployment: () => void;
   onChangeCommit?: () => void;
   onRefreshSources?: () => void;
@@ -78,6 +77,7 @@ export function GitHubReviewStep({
   added = false,
   loading = false,
   status = "idle",
+  error = "",
   onBackToDeployment,
   onChangeCommit,
   onRefreshSources,
@@ -87,7 +87,6 @@ export function GitHubReviewStep({
   onContinue,
 }: GitHubReviewStepProps) {
   const [copied, setCopied] = useState(false);
-
   const [cooldownSeconds, setCooldownSeconds] = useState(30);
 
   useEffect(() => {
@@ -111,7 +110,6 @@ export function GitHubReviewStep({
   }, [status]);
 
   const isCooldown = status === "cooldown" && cooldownSeconds > 0;
-
   const isAdding = loading || status === "adding";
 
   const copySHA = async () => {
@@ -126,6 +124,16 @@ export function GitHubReviewStep({
 
   return (
     <div className="w-full min-w-0">
+      {/* API error */}
+      {error && !added && (
+        <div
+          role="alert"
+          className="mb-5 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"
+        >
+          {error}
+        </div>
+      )}
+
       {/* Source status */}
       {added ? (
         <div className="mb-5 rounded-xl border border-[#16794A] bg-[#EAF7EF] p-4 text-[#16794A] dark:border-[#45D483] dark:bg-[#0A1F14] dark:text-[#45D483] sm:mb-6 sm:p-5">
@@ -157,7 +165,6 @@ export function GitHubReviewStep({
         </div>
       ) : status === "outcome-uncertain" ? (
         <div className="mb-5 flex flex-col gap-3 rounded-xl border border-[#9A5B00] bg-[#FFF6E5] p-4 text-[#9A5B00] dark:border-[#F5A524] dark:bg-[#1F1607] dark:text-[#F5A524] sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          {" "}
           <div className="flex min-w-0 items-start gap-3">
             <Clock3 className="mt-0.5 size-4 shrink-0" />
             <div className="min-w-0">
@@ -181,7 +188,6 @@ export function GitHubReviewStep({
         </div>
       ) : status === "commit-invalid" ? (
         <div className="mb-5 flex flex-col gap-3 rounded-xl border border-[#C0262D] bg-[#FFECEC] p-4 text-[#C0262D] dark:border-[#FF6166] dark:bg-[#240D0E] dark:text-[#FF6166] sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          {" "}
           <div className="flex min-w-0 items-start gap-3">
             <XCircle className="mt-0.5 size-4 shrink-0" />
             <div className="min-w-0">
@@ -194,14 +200,13 @@ export function GitHubReviewStep({
           <button
             type="button"
             onClick={onChooseCommit}
-            className="inline-flex h-9 shrink-0 items-center justify-center  px-4 text-[13px] font-medium text-white btn-surface cursor-pointer"
+            className="inline-flex h-9 shrink-0 items-center justify-center px-4 text-[13px] font-medium text-white btn-surface cursor-pointer"
           >
             Choose commit
           </button>
         </div>
       ) : status === "workload-archived" ? (
         <div className="mb-5 flex flex-col gap-3 rounded-xl border border-[#EAEAEA] bg-[#F2F2F2] p-4 text-[#222222] dark:border-[#222222] dark:bg-[#1A1A1A] dark:text-[#222222] sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          {" "}
           <div className="flex min-w-0 items-start gap-3">
             <Lock className="size-5 text-muted-foreground" />
             <div className="min-w-0">
@@ -216,14 +221,13 @@ export function GitHubReviewStep({
           <button
             type="button"
             onClick={onBackToWorkloads}
-            className="inline-flex h-10 shrink-0 items-center justify-center px-4 text-[13px] font-medium btn-surface cursor-pointer "
+            className="inline-flex h-10 shrink-0 items-center justify-center px-4 text-[13px] font-medium btn-surface cursor-pointer"
           >
             Back to workloads
           </button>
         </div>
       ) : status === "not-found" ? (
         <div className="mb-5 flex flex-col gap-3 rounded-xl border border-[#9A5B00] bg-[#FFF6E5] p-4 text-[#9A5B00] dark:border-[#F5A524] dark:bg-[#1F1607] dark:text-[#F5A524] sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          {" "}
           <div className="flex min-w-0 items-start gap-3">
             <Clock3 className="mt-0.5 size-4 shrink-0" />
             <div className="min-w-0">
@@ -238,7 +242,7 @@ export function GitHubReviewStep({
           <button
             type="button"
             onClick={onRefresh}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-2  px-4 text-[13px] font-medium btn-surface cursor-pointer"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 px-4 text-[13px] font-medium btn-surface cursor-pointer"
           >
             <RefreshCw className="size-3.5" />
             Refresh
@@ -246,7 +250,7 @@ export function GitHubReviewStep({
         </div>
       ) : status === "permission" ? (
         <div className="mb-5 flex items-start gap-3 rounded-xl border border-border bg-muted/70 p-4 sm:p-5">
-          <Lock className="size-5 text-muted-foregrounds" />
+          <Lock className="size-5 text-muted-foreground" />
           <div className="min-w-0">
             <p className="text-[13px] font-semibold text-foreground">
               You can’t add sources
@@ -258,7 +262,6 @@ export function GitHubReviewStep({
         </div>
       ) : status === "cooldown" ? (
         <div className="mb-5 flex flex-col gap-3 rounded-xl border border-[#9A5B00] bg-[#FFF6E5] p-4 text-[#9A5B00] dark:border-[#F5A524] dark:bg-[#1F1607] dark:text-[#F5A524] sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          {" "}
           <div className="flex min-w-0 items-start gap-3">
             <Clock3 className="mt-0.5 size-4 shrink-0" />
             <div className="min-w-0">

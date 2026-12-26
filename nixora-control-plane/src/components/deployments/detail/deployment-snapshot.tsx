@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 
 type DeploymentSnapshotProps = {
   workloadName?: string;
@@ -43,16 +43,26 @@ export function DeploymentSnapshot({
   sourcePath,
   region,
 }: DeploymentSnapshotProps) {
-  const sourceValue = sourceType
-    ? [
-        sourceType === "github" ? "GitHub" : "Bundle",
-        sourceName,
-        sourceReference,
-        sourcePath,
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : undefined;
+  const sourceTypeLabel =
+    sourceType === "github"
+      ? "GitHub"
+      : sourceType === "bundle"
+        ? "Bundle"
+        : undefined;
+
+  const sourceNameLabel =
+    sourceType === "bundle"
+      ? "Source Bundle ID"
+      : sourceType === "github"
+        ? "Repository / source ID"
+        : "Source";
+
+  const sourceReferenceLabel =
+    sourceType === "bundle"
+      ? "Source Fingerprint"
+      : sourceType === "github"
+        ? "Commit / source reference"
+        : "Source reference";
 
   const rows: SnapshotRow[] = [
     ...(workloadName ? [{ label: "Workload", value: workloadName }] : []),
@@ -65,8 +75,17 @@ export function DeploymentSnapshot({
       : []),
     ...(target ? [{ label: "Target", value: target }] : []),
     ...(region ? [{ label: "Region", value: region }] : []),
-    ...(sourceValue
-      ? [{ label: "Source", value: sourceValue, mono: true }]
+    ...(sourceTypeLabel
+      ? [{ label: "Source Type", value: sourceTypeLabel }]
+      : []),
+    ...(sourceName
+      ? [{ label: sourceNameLabel, value: sourceName, mono: true }]
+      : []),
+    ...(sourceReference
+      ? [{ label: sourceReferenceLabel, value: sourceReference, mono: true }]
+      : []),
+    ...(sourcePath
+      ? [{ label: "Source Path", value: sourcePath, mono: true }]
       : []),
     ...(pinnedCommit
       ? [{ label: "Pinned commit", value: pinnedCommit, mono: true }]
@@ -89,28 +108,39 @@ export function DeploymentSnapshot({
   ];
 
   return (
-    <Card className="w-full min-w-0 overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-none">
-      <CardHeader className="space-y-0 border-b border-border px-4 py-3.5 sm:px-5">
-        <CardTitle className="text-sm font-semibold">
-          Deployment snapshot
-        </CardTitle>
-      </CardHeader>
+    <Card className="w-full min-w-0 overflow-hidden border border-border bg-card shadow-none">
+      <CardContent className="space-y-5 p-5 sm:p-6">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold tracking-tight text-foreground">
+              Deployment snapshot
+            </h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Configuration and source details for this deployment
+            </p>
+          </div>
+        </div>
 
-      <CardContent className="px-4 py-1 sm:px-5">
         {rows.length > 0 ? (
-          <div className="divide-y divide-border">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {rows.map((row) => (
               <div
                 key={row.label}
-                className="grid min-w-0 grid-cols-1 gap-1.5 py-3 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] sm:items-start sm:gap-4"
+                className={`flex min-h-[88px] min-w-0 flex-col justify-center rounded-xl border border-border/70 bg-muted/15 px-4 py-3.5 transition-colors hover:bg-muted/30 ${
+                  row.label === "Source Bundle ID" ||
+                  row.label === "Source Fingerprint" ||
+                  row.label === "Repository / source ID" ||
+                  row.label === "Commit / source reference"
+                    ? "sm:col-span-2"
+                    : ""
+                }`}
               >
-                <p className="text-xs font-medium text-muted-foreground">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   {row.label}
                 </p>
-
                 <p
-                  className={`min-w-0 wrap-break-word text-xs leading-relaxed text-card-foreground sm:text-right ${
-                    row.mono ? "font-mono wrap-anywhere" : "wrap-anywhere"
+                  className={`mt-2 min-w-0 break-all text-sm font-medium leading-6 text-card-foreground ${
+                    row.mono ? "font-mono text-xs" : ""
                   }`}
                 >
                   {row.value}

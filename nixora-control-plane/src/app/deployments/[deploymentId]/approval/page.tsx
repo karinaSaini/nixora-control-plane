@@ -10,12 +10,16 @@ import {
   Settings2,
   Server,
   UserRound,
+  Copy,
+  Check,
   CheckCircle2,
   XCircle,
+  Info,
 } from "lucide-react";
 
 import { apiRequest } from "@/lib/api";
 import { fetchAllApiWorkloads } from "@/lib/api/workloads";
+import { ApprovalDetailSkeleton } from "@/components/deployments/approval/approval-detail-skeleton";
 import {
   fetchDeploymentApprovals,
   submitDeploymentApproval,
@@ -110,6 +114,11 @@ export default function ApprovalReviewPage() {
   const deploymentId = params.deploymentId;
 
   const [reason, setReason] = useState("");
+  const [deploymentIdCopied, setDeploymentIdCopied] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState("");
+  const [rejectionReasonError, setRejectionReasonError] = useState<
+    string | null
+  >(null);
   const [approvalState, setApprovalState] = useState<ApprovalState>("eligible");
 
   const [dialog, setDialog] = useState<DialogType>(null);
@@ -224,19 +233,25 @@ export default function ApprovalReviewPage() {
 
     const requestedDecision: ApprovalDecision = dialog;
 
-    if (requestedDecision === "reject" && !reason.trim()) {
-      setActionError("A reason is required when rejecting a deployment.");
+    const decisionReason =
+      requestedDecision === "approve" ? reason.trim() : rejectionReason.trim();
+
+    if (requestedDecision === "reject" && !decisionReason) {
+      setRejectionReasonError(
+        "Please add a reason before rejecting this deployment.",
+      );
       return;
     }
 
     setSubmitting(true);
     setActionError(null);
+    setRejectionReasonError(null);
 
     try {
       const updatedApproval = await submitDeploymentApproval(
         deploymentId,
         requestedDecision,
-        reason.trim() || undefined,
+        decisionReason || undefined,
       );
 
       setApproval(updatedApproval);
@@ -251,7 +266,10 @@ export default function ApprovalReviewPage() {
             : null,
       );
 
-      setReason(updatedApproval.reason ?? reason.trim());
+      if (requestedDecision === "approve") {
+        setReason(updatedApproval.reason ?? decisionReason);
+      }
+
       setDialog(null);
     } catch (err) {
       const errorCode = getApiErrorCode(err);
@@ -271,9 +289,9 @@ export default function ApprovalReviewPage() {
       }
 
       setActionError(
-        err instanceof Error
-          ? err.message
-          : "Unable to submit the approval decision.",
+        mappedState
+          ? null
+          : "Unable to submit the approval decision. Please try again.",
       );
     } finally {
       setSubmitting(false);
@@ -294,7 +312,7 @@ export default function ApprovalReviewPage() {
   const approvalDetails = [
     {
       label: "Requested by",
-      value: approval?.requester_id ?? "—",
+      value: approval?.requester_name || "—",
       icon: UserRound,
     },
     {
@@ -345,13 +363,7 @@ export default function ApprovalReviewPage() {
   if (loading) {
     return (
       <AppLayout>
-        <section className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
-          <div className="rounded-lg border border-border bg-card p-6">
-            <p className="text-sm text-muted-foreground">
-              Loading approval details...
-            </p>
-          </div>
-        </section>
+        <ApprovalDetailSkeleton />
       </AppLayout>
     );
   }
@@ -445,18 +457,35 @@ export default function ApprovalReviewPage() {
           {/* Left column */}
           <div className="min-w-0 space-y-5">
             {/* Deployment details */}
-            <Card className="min-w-0 bg-card">
-              <CardContent className="space-y-5 p-5">
-                <h3 className="text-base font-semibold">Deployment details</h3>
 
-                <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
+            {/* Deployment details */}
+            <Card className="min-w-0 bg-card">
+              <CardContent className="space-y-6 p-5 sm:p-6">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="text-base font-semibold tracking-tight">
+                      Deployment details
+                    </h3>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Configuration and source information for this deployment
+                    </p>
+                  </div>
+                  <div className="hidden size-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted/30 sm:flex">
+                    <Info className="size-4 text-muted-foreground" />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {approvalDetails.map((item) => (
-                    <div key={item.label} className="min-w-0">
-                      <p className="text-xs font-medium text-muted-foreground">
+                    <div
+                      key={item.label}
+                      className="flex min-h-[88px] min-w-0 flex-col justify-center rounded-xl border border-border/70 bg-muted/15 px-4 py-3.5 transition-colors hover:bg-muted/30"
+                    >
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                         {item.label}
                       </p>
 
-                      <p className="mt-1 wrap-break-word text-sm font-medium leading-relaxed text-card-foreground">
+                      <p className="mt-2 min-w-0 break-all text-sm font-medium leading-6 text-card-foreground">
                         {item.value}
                       </p>
                     </div>
@@ -472,7 +501,7 @@ export default function ApprovalReviewPage() {
                   <h3 className="text-base font-semibold">Approval reason</h3>
 
                   <span className="text-xs text-muted-foreground">
-                    Optional for approval · Required for rejection
+                    Optional
                   </span>
                 </div>
 
@@ -500,24 +529,50 @@ export default function ApprovalReviewPage() {
                 <h3 className="text-base font-semibold">Approval decision</h3>
 
                 {/* Request details */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-muted-foreground">
-                      Deployment ID
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                  <div className="min-w-0 rounded-xl border border-border/70 bg-muted/20 p-4">
+                    <p className="mb-2 text-xs font-medium tracking-wide text-muted-foreground">
+                      DEPLOYMENT ID
                     </p>
 
-                    <p className="mt-1 break-all font-mono text-xs leading-relaxed">
+                    <p className="break-all font-mono text-xs leading-6 text-foreground">
                       {deploymentId}
+                      <button
+                        type="button"
+                        aria-label="Copy deployment ID"
+                        title={
+                          deploymentIdCopied ? "Copied" : "Copy deployment ID"
+                        }
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(deploymentId);
+                            setDeploymentIdCopied(true);
+                            window.setTimeout(
+                              () => setDeploymentIdCopied(false),
+                              1800,
+                            );
+                          } catch {
+                            setDeploymentIdCopied(false);
+                          }
+                        }}
+                        className="ml-1 inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md align-middle text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      >
+                        {deploymentIdCopied ? (
+                          <Check className="size-3.5 text-muted-foreground" />
+                        ) : (
+                          <Copy className="size-3.5" />
+                        )}
+                      </button>
                     </p>
                   </div>
 
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-muted-foreground">
-                      Requested by
+                  <div className="min-w-0 rounded-xl border border-border/70 bg-muted/20 p-4">
+                    <p className="mb-2 text-xs font-medium tracking-wide text-muted-foreground">
+                      REQUESTED BY
                     </p>
 
-                    <p className="mt-1 break-all text-sm font-medium">
-                      {approval?.requester_id ?? "—"}
+                    <p className="break-words text-sm font-semibold leading-6 text-foreground">
+                      {approval?.requester_name || "—"}
                     </p>
                   </div>
                 </div>
@@ -527,7 +582,11 @@ export default function ApprovalReviewPage() {
                   <Button
                     type="button"
                     disabled={!isAvailable}
-                    onClick={() => setDialog("approve")}
+                    onClick={() => {
+                      setActionError(null);
+                      setRejectionReasonError(null);
+                      setDialog("approve");
+                    }}
                     className="h-11 w-full btn-primary cursor-pointer"
                   >
                     {submitting ? "Submitting..." : "Approve deployment"}
@@ -537,7 +596,12 @@ export default function ApprovalReviewPage() {
                     type="button"
                     variant="destructive"
                     disabled={!isAvailable}
-                    onClick={() => setDialog("reject")}
+                    onClick={() => {
+                      setActionError(null);
+                      setRejectionReason("");
+                      setRejectionReasonError(null);
+                      setDialog("reject");
+                    }}
                     className="h-11 w-full btn-surface cursor-pointer"
                   >
                     Reject deployment
@@ -557,8 +621,22 @@ export default function ApprovalReviewPage() {
         <ApprovalConfirmationDialog
           type={dialog}
           deploymentId={deploymentId}
-          reason={reason}
-          onCancel={() => setDialog(null)}
+          approvalReason={reason}
+          rejectionReason={rejectionReason}
+          rejectionReasonError={rejectionReasonError}
+          submitting={submitting}
+          onRejectionReasonChange={(value) => {
+            setRejectionReason(value);
+
+            if (value.trim()) {
+              setRejectionReasonError(null);
+            }
+          }}
+          onCancel={() => {
+            setDialog(null);
+            setRejectionReasonError(null);
+            setActionError(null);
+          }}
           onConfirm={handleConfirm}
         />
       </section>

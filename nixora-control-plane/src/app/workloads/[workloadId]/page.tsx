@@ -472,7 +472,7 @@ export default function WorkloadDetailsPage() {
               </div>
             </div>
 
-            <div className="flex w-full flex-col gap-2 sm:flex-row xl:w-auto">
+            <div className="flex w-full flex-col gap-4 sm:flex-row xl:w-auto">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -785,19 +785,18 @@ export default function WorkloadDetailsPage() {
                     </p>
                   </div>
 
-                  {sourceBundles.length > 5 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab("sources");
-                        setMessage("");
-                      }}
-                      className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#A78BFA] transition-colors hover:text-foreground cursor-pointer"
-                    >
-                      View all
-                      <ChevronRight className="size-3.5" />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab("sources");
+                      setMessage("");
+                      setSourceBundlesOffset(0);
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#A78BFA] transition-colors hover:text-foreground cursor-pointer"
+                  >
+                    View all
+                    <ChevronRight className="size-3.5" />
+                  </button>
                 </div>
 
                 <div className="border-t border-border">

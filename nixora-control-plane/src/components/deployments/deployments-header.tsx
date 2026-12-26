@@ -3,26 +3,8 @@
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import type { ApiWorkload } from "@/lib/api/workloads";
 
-type DeploymentsHeaderProps = {
-  workloads: ApiWorkload[];
-  selectedWorkloadId: string;
-  onWorkloadChange: (workloadId: string) => void;
-};
-
-export function DeploymentsHeader({
-  workloads,
-  selectedWorkloadId,
-  onWorkloadChange,
-}: DeploymentsHeaderProps) {
+export function DeploymentsHeader() {
   const router = useRouter();
 
   return (
@@ -46,47 +28,6 @@ export function DeploymentsHeader({
           <Plus className="size-4 shrink-0" />
           <span>New deployment</span>
         </Button>
-      </div>
-
-      <div className="mt-5">
-        <Select
-          value={selectedWorkloadId}
-          onValueChange={(value) => onWorkloadChange(value ?? "all")}
-        >
-          <SelectTrigger
-            size="default"
-            className="!h-10 w-47.5 !min-w-47.5 rounded-md cursor-pointer border-[#29292F] bg-[#101012] px-3 text-sm font-medium text-[#E4E4E7] shadow-none hover:border-[#3F3F46] hover:bg-white/5 focus-visible:border-[#3F3F46] focus-visible:ring-0"
-          >
-            <SelectValue placeholder="Workload: All" className="cursor-pointer">
-              {selectedWorkloadId === "all"
-                ? "Workload: All"
-                : workloads.find(
-                    (workload) => workload.id === selectedWorkloadId,
-                  )?.name}
-            </SelectValue>
-          </SelectTrigger>
-
-          <SelectContent
-            side="bottom"
-            align="start"
-            sideOffset={6}
-            className="min-w-36 border-[#29292F] bg-[#101012] text-[#E4E4E7] cursor-pointer"
-          >
-            <SelectItem value="all" className="text-xs">
-              Workload: All
-            </SelectItem>
-
-            {workloads.map((workload) => (
-              <SelectItem
-                key={workload.id}
-                value={workload.id}
-                className="text-xs"
-              >
-                {workload.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
       </div>
     </header>
   );

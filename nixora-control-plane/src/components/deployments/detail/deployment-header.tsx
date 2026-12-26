@@ -12,6 +12,7 @@ import {
   XCircle,
   CircleDashed,
   Ban,
+  UserRound,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -220,7 +221,15 @@ export function DeploymentHeader({
                   ·
                 </span>
               )}
-              {requestedBy && <span>Requested by {requestedBy}</span>}
+              {requestedBy && (
+                <span className="inline-flex items-center gap-1.5">
+                  <UserRound className="size-3.5 text-muted-foreground" />
+                  <span className="text-muted-foreground">Requested by</span>
+                  <span className="font-semibold text-foreground">
+                    {requestedBy}
+                  </span>
+                </span>
+              )}
             </div>
           )}
 

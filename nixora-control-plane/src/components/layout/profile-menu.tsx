@@ -4,11 +4,8 @@ import { useRouter } from "next/navigation";
 import type { ReactElement } from "react";
 
 import {
-  UserRound,
-  Settings,
   Palette,
   Bell,
-  LifeBuoy,
   LogOut,
   ChevronRight,
   Check,
@@ -50,7 +47,6 @@ const themeOptions: {
 
 export function ProfileMenu({
   children,
-  onPreferences,
   userName,
   userEmail,
 }: ProfileMenuProps) {
@@ -92,6 +88,8 @@ export function ProfileMenu({
       sessionStorage.removeItem("user_id");
       sessionStorage.removeItem("session_expires_at");
 
+      document.cookie = "nixora_user_name=; path=/; max-age=0; SameSite=Lax";
+
       router.replace("/sign-in");
     }
   }
@@ -127,25 +125,6 @@ export function ProfileMenu({
 
         {/* Account */}
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="px-2 py-2 text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
-            Account
-          </DropdownMenuLabel>
-
-          <DropdownMenuItem className="cursor-pointer gap-3 rounded-lg px-2 py-2.5 focus:bg-[#F0F0F4] focus:text-[#18181B] dark:focus:bg-[#29292F] dark:focus:text-white">
-            <UserRound size={17} className="text-[#92929D]" />
-            <span>Profile</span>
-            <ChevronRight size={14} className="ml-auto text-[#71717A]" />
-          </DropdownMenuItem>
-
-          <DropdownMenuItem
-            onSelect={onPreferences}
-            className="cursor-pointer gap-3 rounded-lg px-2 py-2.5 focus:bg-[#F0F0F4] focus:text-[#18181B] dark:focus:bg-[#29292F] dark:focus:text-white"
-          >
-            <Settings size={17} className="text-[#92929D]" />
-            <span>Account settings</span>
-            <ChevronRight size={14} className="ml-auto text-[#71717A]" />
-          </DropdownMenuItem>
-
           <DropdownMenuItem
             onClick={() => router.push("/referrals")}
             className="cursor-pointer gap-3 rounded-lg px-2 py-2.5 focus:bg-[#F0F0F4] focus:text-[#18181B] dark:focus:bg-[#29292F] dark:focus:text-white"
@@ -198,14 +177,6 @@ export function ProfileMenu({
             <ChevronRight size={14} className="ml-auto text-[#71717A]" />
           </DropdownMenuItem>
         </DropdownMenuGroup>
-
-        <DropdownMenuSeparator className="bg-[#E4E4E7] dark:bg-[#303036]" />
-
-        {/* Support */}
-        <DropdownMenuItem className="cursor-pointer gap-3 rounded-lg px-2 py-2.5 focus:bg-[#F0F0F4] focus:text-[#18181B] dark:focus:bg-[#29292F] dark:focus:text-white">
-          <LifeBuoy size={17} className="text-[#92929D]" />
-          <span>Help & Support</span>
-        </DropdownMenuItem>
 
         <DropdownMenuSeparator className="bg-[#E4E4E7] dark:bg-[#303036]" />
 

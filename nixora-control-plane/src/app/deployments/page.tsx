@@ -8,7 +8,8 @@ import { fetchAllApiWorkloads, type ApiWorkload } from "@/lib/api/workloads";
 
 export default function DeploymentsPage() {
   const [workloads, setWorkloads] = useState<ApiWorkload[]>([]);
-  const [selectedWorkloadId, setSelectedWorkloadId] = useState("all");
+  const [loading, setLoading] = useState(true);
+  const selectedWorkloadId = "all";
 
   useEffect(() => {
     let cancelled = false;
@@ -22,6 +23,10 @@ export default function DeploymentsPage() {
         }
       } catch (error) {
         console.error("Unable to load workloads:", error);
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
 
@@ -35,11 +40,7 @@ export default function DeploymentsPage() {
   return (
     <AppLayout>
       <section className="mx-auto flex min-h-[calc(100dvh-64px)] w-full max-w-[1600px] flex-col px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
-        <DeploymentsHeader
-          workloads={workloads}
-          selectedWorkloadId={selectedWorkloadId}
-          onWorkloadChange={setSelectedWorkloadId}
-        />
+        <DeploymentsHeader />
 
         <DeploymentsTable
           workloads={workloads}

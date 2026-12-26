@@ -196,9 +196,14 @@ export function GitHubConnectionCard() {
             </div>
 
             {/* Repository action */}
+
+            {/* Repository action */}
             <Button
               type="button"
-              className="btn-surface h-10 w-full cursor-not-allowed sm:w-auto"
+              onClick={() =>
+                router.push("/deployments/new/github-source?mode=browse")
+              }
+              className="btn-surface h-10 w-full cursor-pointer sm:w-auto"
             >
               Browse repositories
             </Button>

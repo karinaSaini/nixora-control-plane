@@ -411,15 +411,6 @@ export default function UploadSourceBundlePage() {
     <AppLayout>
       <div className="mx-auto flex min-h-[calc(100dvh-64px)] w-full min-w-0 max-w-360 flex-1 flex-col px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
         <div className="mb-6">
-          <button
-            type="button"
-            onClick={handleCancel}
-            className="mb-5 inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <ArrowLeft className="size-3.5" />
-            Back to workload
-          </button>
-
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-card-foreground sm:text-3xl">
             Upload source bundle
           </h1>

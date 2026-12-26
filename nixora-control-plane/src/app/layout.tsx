@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import "./auth-theme.css";
@@ -15,13 +16,24 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
-
 export const metadata: Metadata = {
-  title: "Nixora Control Plane",
-  description: "Nixora Control Plane",
+  title: "Nixora | The Control Plane for AI-Generated Software & AI Agents",
+  description:
+    "Nixora is the control plane for AI-generated software and AI agents. Deploy applications, diagnose failures, and bring infrastructure workflows into one place.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const cookieStore = await cookies();
+  const savedUserName = cookieStore.get("nixora_user_name")?.value ?? "";
+
+  let initialUserName = "";
+
+  try {
+    initialUserName = decodeURIComponent(savedUserName);
+  } catch {
+    initialUserName = "";
+  }
+
   return (
     <html
       lang="en"
@@ -29,7 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <ThemeProvider>
+        <ThemeProvider initialUserName={initialUserName}>
           <SessionExpiryHandler />
           {children}
           <Toaster

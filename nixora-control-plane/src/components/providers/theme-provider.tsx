@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
@@ -15,6 +16,8 @@ export type Theme = "light" | "dark" | "system";
 interface ThemeContextType {
   theme: Theme;
   setTheme: (theme: Theme) => void;
+  accountName: string;
+  setAccountName: (name: string) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -67,8 +70,25 @@ function updateThemeStore(theme: Theme) {
   listeners.forEach((listener) => listener());
 }
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
+export function ThemeProvider({
+  children,
+  initialUserName = "",
+}: {
+  children: ReactNode;
+  initialUserName?: string;
+}) {
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const [accountName, setAccountNameState] = useState(initialUserName);
+
+  const setAccountName = useCallback((name: string) => {
+    setAccountNameState(name);
+
+    if (name.trim()) {
+      document.cookie = `nixora_user_name=${encodeURIComponent(name)}; path=/; max-age=2592000; SameSite=Lax`;
+    } else {
+      document.cookie = "nixora_user_name=; path=/; max-age=0; SameSite=Lax";
+    }
+  }, []);
 
   useEffect(() => {
     const initialTheme = getSavedTheme();
@@ -119,7 +139,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme }}>
+    <ThemeContext.Provider
+      value={{ theme, setTheme, accountName, setAccountName }}
+    >
       {children}
     </ThemeContext.Provider>
   );

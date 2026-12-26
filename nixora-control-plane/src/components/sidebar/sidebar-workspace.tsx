@@ -1,11 +1,16 @@
+"use client";
+
 import { Building2 } from "lucide-react";
 import { sidebarWorkspace } from "@/config/sidebar";
+import { useCurrentOrganization } from "@/hooks/use-current-organization";
 
 interface SidebarWorkspaceProps {
   collapsed: boolean;
 }
 
 export function SidebarWorkspace({ collapsed }: SidebarWorkspaceProps) {
+  const { organizationName } = useCurrentOrganization();
+
   return (
     <section
       aria-label="Current workspace"
@@ -17,7 +22,7 @@ export function SidebarWorkspace({ collapsed }: SidebarWorkspaceProps) {
     >
       {collapsed ? (
         <div
-          title={sidebarWorkspace.name}
+          title={organizationName}
           className="flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-200 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
         >
           <Building2 size={18} strokeWidth={1.8} />
@@ -34,7 +39,7 @@ export function SidebarWorkspace({ collapsed }: SidebarWorkspaceProps) {
             </p>
 
             <p className="truncate text-[13px] font-medium text-sidebar-foreground">
-              {sidebarWorkspace.name}
+              {organizationName}
             </p>
 
             <p className="mt-0.5 truncate text-[11px] text-muted-foreground">

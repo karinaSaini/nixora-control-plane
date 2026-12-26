@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2, CircleCheck, Info, Layers3 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { apiRequest } from "@/lib/api";
 import { AppLayout } from "@/components/layout/app-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+import type { WorkloadDetails } from "@/components/deployments/deployment-workload";
 
 import { GitHubSourceHeader } from "./github-source-header";
 import { GitHubSourceStepper } from "./github-source-stepper";
@@ -61,6 +63,19 @@ type GitHubConnectionsResponse = {
     trace_id: string;
     timestamp: string;
   };
+};
+
+type GitHubSourceReference = {
+  source_reference_id: string;
+  workload_id: string;
+  repository_id: number;
+  repository_full_name: string;
+  commit_sha: string;
+  source_fingerprint: string;
+};
+
+type GitHubSourceReferenceResponse = {
+  data: GitHubSourceReference;
 };
 
 type GitHubRepositoriesResponse = {
@@ -137,6 +152,13 @@ function GitHubIcon({ className = "size-5" }: { className?: string }) {
 export function GitHubSourcePage() {
   const router = useRouter();
 
+  const searchParams = useSearchParams();
+  const workloadId = searchParams.get("workload_id") ?? "";
+  const browseOnly = searchParams.get("mode") === "browse";
+  const [workload, setWorkload] = useState<WorkloadDetails | null>(null);
+  const [workloadLoading, setWorkloadLoading] = useState(true);
+  const [workloadError, setWorkloadError] = useState("");
+
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
   const [selectedRepositoryId, setSelectedRepositoryId] = useState("");
   const [selectedBranch, setSelectedBranch] = useState("main");
@@ -153,6 +175,11 @@ export function GitHubSourcePage() {
     useState<ReviewPreviewState>("idle");
 
   const [addingSource, setAddingSource] = useState(false);
+
+  const [sourceReference, setSourceReference] =
+    useState<GitHubSourceReference | null>(null);
+
+  const [sourceError, setSourceError] = useState("");
 
   // GitHub connections API state.
   const [connections, setConnections] = useState<GitHubConnection[]>([]);
@@ -182,6 +209,83 @@ export function GitHubSourcePage() {
   const [commitDetailsLoading, setCommitDetailsLoading] = useState(false);
   const [commitDetailsError, setCommitDetailsError] = useState(false);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadWorkload() {
+      if (browseOnly) {
+        setWorkload(null);
+        setWorkloadError("");
+        setWorkloadLoading(false);
+        return;
+      }
+      if (!workloadId) {
+        setWorkload(null);
+        setWorkloadError("Workload context is missing.");
+        setWorkloadLoading(false);
+        return;
+      }
+
+      try {
+        setWorkloadLoading(true);
+        setWorkloadError("");
+
+        const response = await apiRequest<{
+          data: {
+            workload: {
+              id: string;
+              name: string;
+              status: string;
+              environment: string;
+              provider: string;
+              runtime_target: string;
+              config_revision: number;
+            };
+          };
+        }>(`/v1/workloads/${encodeURIComponent(workloadId)}`);
+
+        if (cancelled) return;
+
+        const item = response.data.workload;
+
+        if (item.id !== workloadId || item.status !== "active") {
+          throw new Error("Workload is unavailable or inactive.");
+        }
+
+        const formatLabel = (value: string | null | undefined) =>
+          value
+            ? value
+                .split(/[_\s-]+/)
+                .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+                .join(" ")
+            : "Not configured";
+
+        setWorkload({
+          name: item.name,
+          environment: formatLabel(item.environment),
+          provider: formatLabel(item.provider),
+          runtime: formatLabel(item.runtime_target),
+          revision: `Revision ${item.config_revision}`,
+        });
+      } catch (error) {
+        if (!cancelled) {
+          setWorkload(null);
+          setWorkloadError(
+            error instanceof Error ? error.message : "Unable to load workload.",
+          );
+        }
+      } finally {
+        if (!cancelled) setWorkloadLoading(false);
+      }
+    }
+
+    void loadWorkload();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [workloadId, browseOnly]);
+
   // Fetch GitHub connections and repositories.
   const loadConnections = useCallback(async () => {
     setConnectionsLoading(true);
@@ -196,15 +300,19 @@ export function GitHubSourcePage() {
 
       const availableConnections = connectionResponse.data.connections ?? [];
 
-      setConnections(availableConnections);
+      const activeConnections = availableConnections.filter(
+        (connection) => connection.status === "active",
+      );
 
-      if (availableConnections.length === 0) {
+      setConnections(activeConnections);
+
+      if (activeConnections.length === 0) {
         setGithubRepositories([]);
         setSelectedRepositoryId("");
         return;
       }
 
-      const connectionId = availableConnections[0].connection_id;
+      const connectionId = activeConnections[0].connection_id;
 
       try {
         const repositoryResponse = await apiRequest<GitHubRepositoriesResponse>(
@@ -549,8 +657,6 @@ export function GitHubSourcePage() {
     (commit) => commit.sha === selectedCommitSha,
   );
 
-  const sourceReferenceId = "src_0102";
-
   const reviewSource: GitHubSourceReview = {
     account: currentConnection ? `@${currentConnection.account_login}` : "—",
     repository: selectedRepository?.fullName ?? "—",
@@ -561,25 +667,96 @@ export function GitHubSourcePage() {
       : "",
     sha: selectedCommit?.sha ?? "",
     branch: selectedBranch,
-    workload: "storefront",
-    environment: "Production",
-    sourceReferenceId: sourceAdded ? sourceReferenceId : undefined,
-    fingerprint: sourceAdded
-      ? `github:784512309@${selectedCommitSha.slice(0, 7)}`
-      : undefined,
+    workload: workload?.name ?? "—",
+    environment: workload?.environment ?? "—",
+    sourceReferenceId: sourceReference?.source_reference_id,
+    fingerprint: sourceReference?.source_fingerprint,
   };
 
-  const handleAddSource = () => {
-    setAddingSource(true);
+  const handleAddSource = async () => {
+    if (
+      !workloadId ||
+      !workload ||
+      !currentConnection?.connection_id ||
+      !selectedRepositoryId ||
+      !selectedCommitSha
+    ) {
+      setSourceError(
+        "Please complete the workload, repository and commit selection.",
+      );
+      return;
+    }
 
-    window.setTimeout(() => {
-      setAddingSource(false);
+    setAddingSource(true);
+    setSourceError("");
+
+    try {
+      const response = await apiRequest<GitHubSourceReferenceResponse>(
+        "/v1/source-providers/github/source-references",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            connection_id: currentConnection.connection_id,
+            repository_id: Number(selectedRepositoryId),
+            commit_sha: selectedCommitSha,
+            workload_id: workloadId,
+          }),
+        },
+      );
+
+      const reference = response.data;
+
+      if (
+        !reference.source_reference_id ||
+        reference.workload_id !== workloadId ||
+        reference.repository_id !== Number(selectedRepositoryId) ||
+        reference.commit_sha.toLowerCase() !==
+          selectedCommitSha.toLowerCase() ||
+        !reference.source_fingerprint
+      ) {
+        throw new Error("The server returned an invalid source reference.");
+      }
+
+      setSourceReference(reference);
       setSourceAdded(true);
-    }, 700);
+    } catch (error) {
+      setSourceAdded(false);
+      setSourceReference(null);
+      setSourceError(
+        error instanceof Error ? error.message : "Unable to add GitHub source.",
+      );
+    } finally {
+      setAddingSource(false);
+    }
   };
 
   const handleBackToDeployment = () => {
-    router.push("/deployments/new");
+    if (browseOnly) {
+      router.push("/organization/sources");
+      return;
+    }
+
+    const query = new URLSearchParams();
+
+    if (workloadId) {
+      query.set("workload_id", workloadId);
+    }
+
+    if (sourceReference) {
+      query.set(
+        "github_source_reference_id",
+        sourceReference.source_reference_id,
+      );
+      query.set("github_account", reviewSource.account);
+      query.set("github_repository", sourceReference.repository_full_name);
+      query.set("github_commit_message", reviewSource.commitMessage);
+      query.set("github_committed_at", reviewSource.committedAt);
+      query.set("github_commit_sha", sourceReference.commit_sha);
+      query.set("github_branch", reviewSource.branch);
+      query.set("github_fingerprint", sourceReference.source_fingerprint);
+    }
+
+    router.push(`/deployments/new?${query.toString()}`);
   };
 
   const handleChangeRepository = () => {
@@ -628,13 +805,15 @@ export function GitHubSourcePage() {
         <div className="w-full">
           {/* Header */}
           <div className="min-w-0">
-            <GitHubSourceHeader />
+            <GitHubSourceHeader browseOnly={browseOnly} />
           </div>
 
-          <GitHubSourceStepper
-            currentStep={currentStep}
-            sourceAdded={sourceAdded}
-          />
+          {!browseOnly && (
+            <GitHubSourceStepper
+              currentStep={currentStep}
+              sourceAdded={sourceAdded}
+            />
+          )}
 
           {currentStep === 1 &&
             !repositoryLoading &&
@@ -654,13 +833,19 @@ export function GitHubSourcePage() {
                 </span>
               </div>
             )}
-
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_350px] lg:gap-6">
+          <div
+            className={
+              browseOnly
+                ? "grid items-start"
+                : "grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_350px] lg:gap-6"
+            }
+          >
             {/* Main step content */}
             <div className="min-w-0">
               {currentStep === 1 && (
                 <GitHubRepositoryStep
                   repositories={previewRepositories}
+                  browseOnly={browseOnly}
                   selectedRepositoryId={selectedRepositoryId}
                   onSelectRepository={(repository) => {
                     setSelectedRepositoryId(repository.id);
@@ -682,8 +867,7 @@ export function GitHubSourcePage() {
                   onReconnect={resetRepositoryPreview}
                 />
               )}
-
-              {currentStep === 2 && selectedRepository && (
+              {!browseOnly && currentStep === 2 && selectedRepository && (
                 <GitHubCommitStep
                   repository={selectedRepository.fullName}
                   isPrivate={selectedRepository.private}
@@ -707,7 +891,7 @@ export function GitHubSourcePage() {
                 />
               )}
 
-              {currentStep === 3 && selectedRepository && (
+              {!browseOnly && currentStep === 3 && selectedRepository && (
                 <GitHubReviewStep
                   source={reviewSource}
                   onBack={() => setCurrentStep(2)}
@@ -715,6 +899,7 @@ export function GitHubSourcePage() {
                   loading={addingSource}
                   added={sourceAdded}
                   status={reviewPreview}
+                  error={sourceError}
                   onBackToDeployment={handleBackToDeployment}
                   onChangeCommit={handleChangeCommit}
                   onRefreshSources={resetReviewPreview}
@@ -727,114 +912,137 @@ export function GitHubSourcePage() {
             </div>
 
             {/* Deployment summary sidebar */}
-            <aside className="min-w-0 lg:sticky lg:top-6">
-              <Card className="gap-0 overflow-hidden border-border bg-card py-0 shadow-none">
-                <CardHeader className="px-4 py-4 sm:px-5">
-                  <CardTitle className="flex items-center gap-2.5 text-sm font-semibold text-card-foreground">
-                    <Layers3 className="size-4 text-muted-foreground" />
-                    Deployment summary
-                  </CardTitle>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    Review your deployment configuration.
-                  </p>
-                </CardHeader>
-
-                <CardContent className="space-y-5 px-4 py-4 sm:px-5 sm:py-5">
-                  {/* Deployment target */}
-                  <div>
-                    <div className="mb-2.5 flex items-center gap-2">
-                      <h3 className="text-xs font-semibold text-card-foreground">
-                        Deploying to
-                      </h3>
-                    </div>
-
-                    <div className="rounded-lg border border-border bg-background/50 px-3">
-                      <SummaryRow label="Workload" value="storefront" />
-                      <SummaryRow label="Environment" value="Production" />
-                      <SummaryRow
-                        label="Runtime"
-                        value="Cloudflare · Static site"
-                        last
-                      />
-                    </div>
-                  </div>
-
-                  {/* GitHub source */}
-                  <div>
-                    <div className="mb-2.5 flex items-center gap-2">
-                      <h3 className="text-xs font-semibold text-card-foreground">
-                        GitHub source
-                      </h3>
-                    </div>
-
-                    <div className="rounded-lg border border-border bg-background/50 px-3">
-                      <SummaryRow
-                        label="GitHub account"
-                        value={
-                          currentConnection
-                            ? `@${currentConnection.account_login}`
-                            : "—"
-                        }
-                      />
-
-                      <SummaryRow
-                        label="Repository"
-                        value={selectedRepository?.fullName ?? "—"}
-                        mono
-                      />
-
-                      <SummaryRow
-                        label="Branch"
-                        value={
-                          currentStep === 1
-                            ? "—"
-                            : `${selectedBranch} (context only)`
-                        }
-                        muted={currentStep === 1}
-                      />
-
-                      <SummaryRow
-                        label="Commit"
-                        value={
-                          currentStep === 1
-                            ? "—"
-                            : selectedCommit
-                              ? `${selectedCommit.sha.slice(0, 7)} · ${selectedCommit.message}`
-                              : "—"
-                        }
-                        muted={currentStep === 1 || !selectedCommit}
-                      />
-
-                      <SummaryRow
-                        label="Source reference"
-                        value={
-                          sourceAdded ? sourceReferenceId : "Not added yet"
-                        }
-                        mono
-                        muted={!sourceAdded}
-                        last
-                      />
-                    </div>
-                  </div>
-
-                  {/* Draft information */}
-                  <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/40 p-3">
-                    <Info className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-
-                    <p className="text-[11px] leading-relaxed text-muted-foreground">
-                      Your deployment draft is kept while you choose.
+            {!browseOnly && (
+              <aside className="min-w-0 lg:sticky lg:top-6">
+                <Card className="gap-0 overflow-hidden border-border bg-card py-0 shadow-none">
+                  <CardHeader className="px-4 py-4 sm:px-5">
+                    <CardTitle className="flex items-center gap-2.5 text-sm font-semibold text-card-foreground">
+                      <Layers3 className="size-4 text-muted-foreground" />
+                      Deployment summary
+                    </CardTitle>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      Review your deployment configuration.
                     </p>
-                  </div>
+                  </CardHeader>
 
-                  {sourceAdded && (
-                    <div className="flex items-center gap-2 text-xs text-(--status-success)">
-                      <CheckCircle2 className="size-3.5 shrink-0" />
-                      <span>GitHub source added</span>
+                  <CardContent className="space-y-5 px-4 py-4 sm:px-5 sm:py-5">
+                    {/* Deployment target */}
+                    <div>
+                      <div className="mb-2.5 flex items-center gap-2">
+                        <h3 className="text-xs font-semibold text-card-foreground">
+                          Deploying to
+                        </h3>
+                      </div>
+
+                      <div className="rounded-lg border border-border bg-background/50 px-3">
+                        <SummaryRow
+                          label="Workload"
+                          value={
+                            workload?.name ??
+                            (workloadLoading ? "Loading..." : "—")
+                          }
+                        />
+                        <SummaryRow
+                          label="Environment"
+                          value={
+                            workload?.environment ??
+                            (workloadLoading ? "Loading..." : "—")
+                          }
+                        />
+                        <SummaryRow
+                          label="Runtime"
+                          value={
+                            workload
+                              ? `${workload.provider} · ${workload.runtime}`
+                              : workloadLoading
+                                ? "Loading..."
+                                : "—"
+                          }
+                          last
+                        />
+                      </div>
                     </div>
-                  )}
-                </CardContent>
-              </Card>
-            </aside>
+
+                    {/* GitHub source */}
+                    <div>
+                      <div className="mb-2.5 flex items-center gap-2">
+                        <h3 className="text-xs font-semibold text-card-foreground">
+                          GitHub source
+                        </h3>
+                      </div>
+
+                      <div className="rounded-lg border border-border bg-background/50 px-3">
+                        <SummaryRow
+                          label="GitHub account"
+                          value={
+                            currentConnection
+                              ? `@${currentConnection.account_login}`
+                              : "—"
+                          }
+                        />
+
+                        <SummaryRow
+                          label="Repository"
+                          value={selectedRepository?.fullName ?? "—"}
+                          mono
+                        />
+
+                        <SummaryRow
+                          label="Branch"
+                          value={
+                            currentStep === 1
+                              ? "—"
+                              : `${selectedBranch} (context only)`
+                          }
+                          muted={currentStep === 1}
+                        />
+
+                        <SummaryRow
+                          label="Commit"
+                          value={
+                            currentStep === 1
+                              ? "—"
+                              : selectedCommit
+                                ? `${selectedCommit.sha.slice(0, 7)} · ${selectedCommit.message}`
+                                : "—"
+                          }
+                          muted={currentStep === 1 || !selectedCommit}
+                        />
+
+                        <SummaryRow
+                          label="Source reference"
+                          value={
+                            sourceAdded
+                              ? (sourceReference?.source_reference_id ??
+                                "Not added yet")
+                              : "Not added yet"
+                          }
+                          mono
+                          muted={!sourceAdded}
+                          last
+                        />
+                      </div>
+                    </div>
+
+                    {/* Draft information */}
+                    <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/40 p-3">
+                      <Info className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+
+                      <p className="text-[11px] leading-relaxed text-muted-foreground">
+                        Your deployment draft is kept while you choose.
+                      </p>
+                    </div>
+
+                    {sourceAdded && (
+                      <div className="flex items-center gap-2 text-xs text-(--status-success)">
+                        <CheckCircle2 className="size-3.5 shrink-0" />
+                        <span>GitHub source added</span>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </aside>
+            )}
           </div>
         </div>
       </section>

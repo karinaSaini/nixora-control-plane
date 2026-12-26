@@ -1,24 +1,32 @@
 import Link from "next/link";
 
-export function GitHubSourceHeader() {
+type GitHubSourceHeaderProps = {
+  browseOnly?: boolean;
+};
+
+export function GitHubSourceHeader({
+  browseOnly = false,
+}: GitHubSourceHeaderProps) {
   return (
     <header className="mb-6 w-full">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
         <div className="min-w-0 flex-1">
           <h1 className="app-page-heading text-2xl font-semibold tracking-tight sm:text-[28px]">
-            Choose GitHub source
+            {browseOnly ? "Browse GitHub repositories" : "Choose GitHub source"}
           </h1>
 
           <p className="app-page-description mt-1.5 text-sm leading-relaxed">
-            Pin one exact commit for this deployment.
+            {browseOnly
+              ? "Browse repositories available to your connected GitHub account."
+              : "Pin one exact commit for this deployment."}
           </p>
         </div>
 
         <Link
-          href="/deployments/new"
+          href={browseOnly ? "/organization/sources" : "/deployments/new"}
           className="btn-surface inline-flex h-10 w-full shrink-0 items-center justify-center px-4 text-sm font-medium transition-colors sm:w-auto cursor-pointer"
         >
-          Back to deployment
+          {browseOnly ? "Back to source connections" : "Back to deployment"}
         </Link>
       </div>
     </header>

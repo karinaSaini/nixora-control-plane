@@ -13,6 +13,8 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
+import { useTheme } from "@/components/providers/theme-provider";
+
 interface LoginResponse {
   data: {
     access_token: string;
@@ -28,6 +30,12 @@ interface LoginResponse {
 
 interface CurrentUserResponse {
   data: {
+    user: {
+      id: string;
+      email: string;
+      name: string | null;
+      email_verified: boolean;
+    };
     active_organization: {
       id: string;
       name: string;
@@ -43,6 +51,7 @@ interface CurrentUserResponse {
 
 export function SignInForm() {
   const router = useRouter();
+  const { setAccountName } = useTheme();
 
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -91,6 +100,13 @@ export function SignInForm() {
       const userResponse = await apiRequest<CurrentUserResponse>(
         `/v1/auth/me?user_id=${encodeURIComponent(response.data.user.id)}`,
       );
+
+      const userName =
+        userResponse.data.user.name?.trim() ||
+        userResponse.data.user.email.split("@")[0] ||
+        "Account";
+
+      setAccountName(userName);
 
       const activeOrganization = userResponse.data?.active_organization;
 

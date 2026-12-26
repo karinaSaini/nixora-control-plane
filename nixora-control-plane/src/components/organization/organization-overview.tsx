@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Info } from "lucide-react";
+import { Building2, CheckCircle2, Info } from "lucide-react";
+
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { apiRequest } from "@/lib/api";
 
 interface Organization {
@@ -18,6 +20,10 @@ interface OrganizationResponse {
   data: {
     organization: Organization;
   };
+}
+
+function Placeholder({ className = "" }: { className?: string }) {
+  return <div className={`animate-pulse rounded-md bg-muted ${className}`} />;
 }
 
 export function OrganizationOverview({
@@ -66,70 +72,108 @@ export function OrganizationOverview({
     loadOrganization();
   }, [router, onLoadingChange]);
 
-  const details = [
-    {
-      label: "Organization slug",
-      value: loading ? "Loading..." : (organization?.slug ?? "—"),
-    },
-    {
-      label: "Your role",
-      value: loading
-        ? "Loading..."
-        : organization?.role
-          ? organization.role.charAt(0).toUpperCase() +
-            organization.role.slice(1)
-          : "—",
-    },
-    {
-      label: "Active context",
-      value: organization
-        ? "Selected by your active membership"
-        : "No active organization",
-    },
-  ];
+  const roleLabel = organization?.role
+    ? organization.role.charAt(0).toUpperCase() + organization.role.slice(1)
+    : "—";
 
   return (
     <Card className="h-full overflow-hidden rounded-xl border-border bg-card shadow-none">
-      <CardHeader className="space-y-1 px-5 py-5 sm:px-6">
-        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          Organization
-        </p>
-
-        <CardTitle className="text-lg font-semibold tracking-tight text-card-foreground sm:text-xl">
-          {loading
-            ? "Loading organization..."
-            : (organization?.name ?? "Organization unavailable")}
-        </CardTitle>
-      </CardHeader>
-
-      <CardContent className="space-y-6 p-5 sm:p-6">
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {details.map((item) => (
-            <div key={item.label} className="min-w-0 space-y-2">
-              <p className="text-xs font-medium text-muted-foreground">
-                {item.label}
-              </p>
-
-              <p className="wrap-break-word text-sm font-medium leading-6 text-card-foreground">
-                {item.value}
-              </p>
+      <CardContent className="space-y-5 p-5 sm:p-6">
+        {/* Organization identity */}
+        <div className="flex min-w-0 items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/50">
+              <Building2 className="size-5 text-muted-foreground" />
             </div>
-          ))}
-        </div>
 
-        <div className="flex gap-3 rounded-lg border border-border bg-muted/40 p-4 sm:p-5">
-          <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-transparent">
-            <Info className="size-4 text-[#D4D4D4] in-[.light]:text-[#404040]" />
+            <div className="min-w-0 flex-1 space-y-1">
+              {loading ? (
+                <>
+                  <Placeholder className="h-5 w-44 max-w-full" />
+                  <Placeholder className="h-3 w-28" />
+                </>
+              ) : (
+                <>
+                  <h3 className="truncate text-lg font-semibold tracking-tight text-card-foreground">
+                    {organization?.name ?? "Organization unavailable"}
+                  </h3>
+
+                  <p className="text-xs text-muted-foreground">
+                    Organization workspace
+                  </p>
+                </>
+              )}
+            </div>
           </div>
 
+          {!loading && organization && (
+            <Badge className="shrink-0 gap-1.5 rounded-full border-0 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 shadow-none dark:text-emerald-400">
+              <CheckCircle2 className="size-3.5 stroke-[2.5]" />
+              Active
+            </Badge>
+          )}
+        </div>
+
+        {/* Organization details */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="min-w-0 space-y-2 rounded-xl border border-border bg-background p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Organization slug
+            </p>
+
+            {loading ? (
+              <Placeholder className="h-4 w-32 max-w-full" />
+            ) : (
+              <p className="break-all text-sm font-medium text-card-foreground">
+                {organization?.slug ?? "—"}
+              </p>
+            )}
+          </div>
+
+          <div className="min-w-0 space-y-2 rounded-xl border border-border bg-background p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Your role
+            </p>
+
+            {loading ? (
+              <Placeholder className="h-4 w-20" />
+            ) : (
+              <p className="text-sm font-semibold text-card-foreground">
+                {roleLabel}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Active context */}
+        <div className="min-w-0 space-y-2 rounded-xl border border-border bg-background p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Active organization context
+          </p>
+
+          {loading ? (
+            <Placeholder className="h-4 w-44 max-w-full" />
+          ) : (
+            <p className="text-sm font-medium leading-5 text-card-foreground">
+              {organization
+                ? "Selected by your active membership"
+                : "No active organization"}
+            </p>
+          )}
+        </div>
+
+        {/* API information */}
+        <div className="flex items-start gap-3 pt-4">
+          <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+
           <div className="min-w-0 space-y-1">
-            <p className="text-sm font-medium text-card-foreground">
+            <p className="text-xs font-semibold text-card-foreground">
               Organization context only
             </p>
 
-            <p className="text-sm leading-6 text-muted-foreground">
+            <p className="text-xs leading-5 text-muted-foreground">
               Switching organizations is not available in the current API. This
-              control identifies your current workspace; it is not a working
+              section identifies your current workspace; it is not a working
               switcher.
             </p>
           </div>

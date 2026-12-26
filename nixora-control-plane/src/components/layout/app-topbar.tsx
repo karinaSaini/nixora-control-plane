@@ -40,12 +40,13 @@ export function AppTopbar({
   collapsed: boolean;
 }) {
   const router = useRouter();
-  const { theme } = useTheme();
+  const { theme, accountName, setAccountName } = useTheme();
 
   const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("dark");
   const [organization, setOrganization] = useState("Loading organization...");
-  const [userName, setUserName] = useState("Your Account");
   const [userEmail, setUserEmail] = useState("");
+
+  const userName = accountName || "Account";
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -89,18 +90,19 @@ export function AppTopbar({
         const activeOrganization =
           response.data.active_organization ?? response.data.organizations[0];
 
-        setUserName(
-          user.name?.trim() || user.email.split("@")[0] || "Your Account",
+        setAccountName(
+          user.name?.trim() || user.email.split("@")[0] || "Account",
         );
         setUserEmail(user.email);
         setOrganization(activeOrganization?.name ?? "Your organization");
       } catch {
         setOrganization("Your organization");
+        setUserEmail("");
       }
     }
 
     loadAccount();
-  }, []);
+  }, [setAccountName]);
 
   const mobileLogo =
     resolvedTheme === "light" ? "/nixora-icon-light.svg" : "/nixora-icon.svg";

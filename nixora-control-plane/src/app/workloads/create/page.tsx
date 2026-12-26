@@ -74,7 +74,7 @@ export default function CreateWorkloadPage() {
   const router = useRouter();
 
   const [name, setName] = useState("");
-  const [environment, setEnvironment] = useState("production");
+  const [environment, setEnvironment] = useState("");
   const [runtimeTarget, setRuntimeTarget] = useState("static_site");
   const [metadata, setMetadata] = useState('{\n  "team": "web"\n}');
   const [showMetadata, setShowMetadata] = useState(false);
@@ -161,22 +161,6 @@ export default function CreateWorkloadPage() {
   return (
     <AppLayout>
       <div className="mx-auto flex min-h-[calc(100dvh-64px)] w-full max-w-330 flex-col px-4 py-5 sm:px-6 sm:py-7 xl:px-8">
-        {/* Back navigation */}
-        <div className="mb-5">
-          <button
-            type="button"
-            onClick={() => router.push("/workloads")}
-            className="
-              inline-flex cursor-pointer items-center gap-2
-              text-xs text-muted-foreground
-              transition-colors hover:text-foreground
-            "
-          >
-            <ArrowLeft className="size-4" />
-            Back to workloads
-          </button>
-        </div>
-
         {/* Page heading */}
         <div className="mb-6">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">
@@ -228,19 +212,12 @@ export default function CreateWorkloadPage() {
                       Workload type
                     </label>
 
-                    <div className="relative">
-                      <input
-                        id="workload-type"
-                        value="frontend_app"
-                        readOnly
-                        className={`${inputClass} cursor-default pr-10 font-mono`}
-                      />
-
-                      <ChevronDown
-                        size={15}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-                      />
-                    </div>
+                    <input
+                      id="workload-type"
+                      value="frontend_app"
+                      readOnly
+                      className={`${inputClass} cursor-default font-mono`}
+                    />
                   </div>
 
                   {/* Environment */}
@@ -249,24 +226,19 @@ export default function CreateWorkloadPage() {
                       Environment
                     </label>
 
-                    <div className="relative">
-                      <select
-                        id="environment"
-                        value={environment}
-                        onChange={(e) => setEnvironment(e.target.value)}
-                        className={`${inputClass} appearance-none pr-10 scheme-light dark:scheme-dark`}
-                      >
-                        <option value="production">Production</option>
-                      </select>
-
-                      <ChevronDown
-                        size={15}
-                        className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-                      />
-                    </div>
+                    <input
+                      id="environment"
+                      type="text"
+                      value={environment}
+                      onChange={(e) => setEnvironment(e.target.value)}
+                      placeholder="e.g. production"
+                      className={inputClass}
+                      required
+                    />
 
                     <p className="mt-1.5 text-[11px] text-muted-foreground">
-                      Production deployments wait for an eligible approver.
+                      Enter an environment name, such as development, staging,
+                      or production.
                     </p>
                   </div>
 

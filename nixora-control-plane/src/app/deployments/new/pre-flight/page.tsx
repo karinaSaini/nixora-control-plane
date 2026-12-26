@@ -229,7 +229,7 @@ function mapPreflightStatus(preflight: ApiPreflight): PreflightStatus {
 function mapReport(
   preflight: ApiPreflight,
   workload: ApiWorkload,
-  bundle: ApiBundle,
+  bundle: ApiBundle | null,
 ): PreflightReportData {
   const apiReport = preflight.report;
   const detected = apiReport?.detected;
@@ -242,7 +242,7 @@ function mapReport(
     status,
     workload: workload.name,
     environment: formatLabel(workload.environment),
-    source: `${bundle.filename} · ${fingerprint.slice(0, 8)}`,
+    source: `${bundle?.filename || "GitHub source"} · ${fingerprint.slice(0, 8)}`,
     configRevision: String(preflight.config_revision),
 
     // No deployment options are currently being overridden.
@@ -252,7 +252,7 @@ function mapReport(
       framework: formatLabel(detected?.framework),
       packageManager: formatLabel(detected?.package_manager),
       target: formatLabel(detected?.target),
-      projectRoot: detected?.project_root || bundle.project_root || ".",
+      projectRoot: detected?.project_root || bundle?.project_root || ".",
       outputDirectory: detected?.output_path || "Not detected",
     },
 
@@ -287,6 +287,10 @@ function PreflightContent() {
   const workloadId = searchParams.get("workload_id");
   const sourceBundleId = searchParams.get("source_bundle_id");
 
+  const githubSourceReferenceId = searchParams.get(
+    "github_source_reference_id",
+  );
+
   const [report, setReport] = useState<PreflightReportData>(emptyReport);
   const [workload, setWorkload] = useState<ApiWorkload | null>(null);
   const [bundle, setBundle] = useState<ApiBundle | null>(null);
@@ -301,9 +305,12 @@ function PreflightContent() {
     let pollTimeout: ReturnType<typeof setTimeout> | undefined;
 
     const runPreflight = async () => {
-      if (!workloadId || !sourceBundleId) {
+      const hasBundle = Boolean(sourceBundleId);
+      const hasGitHubSource = Boolean(githubSourceReferenceId);
+
+      if (!workloadId || hasBundle === hasGitHubSource) {
         setPageError(
-          "Workload or source bundle ID is missing. Return to the deployment setup and select a source.",
+          "Workload or a valid source reference is missing. Return to deployment setup and select a source.",
         );
         setReport({ ...emptyReport, status: "failed" });
         return;
@@ -312,44 +319,56 @@ function PreflightContent() {
       setPageError("");
       setReport((current) => ({ ...current, status: "running" }));
       setPreflight(null);
+      setBundle(null);
 
       try {
         const [workloadResponse, bundleResponse] = await Promise.all([
           apiRequest<ApiEnvelope<{ workload: ApiWorkload }>>(
-            `/v1/workloads/${workloadId}`,
+            `/v1/workloads/${encodeURIComponent(workloadId)}`,
           ),
-          apiRequest<ApiEnvelope<{ source_bundle: ApiBundle }>>(
-            `/v1/source-bundles/${sourceBundleId}`,
-          ),
+          sourceBundleId
+            ? apiRequest<ApiEnvelope<{ source_bundle: ApiBundle }>>(
+                `/v1/source-bundles/${encodeURIComponent(sourceBundleId)}`,
+              )
+            : Promise.resolve(null),
         ]);
 
         if (!active) return;
 
         const loadedWorkload = workloadResponse.data.workload;
-        const loadedBundle = bundleResponse.data.source_bundle;
+        const loadedBundle = bundleResponse?.data.source_bundle ?? null;
 
-        if (
-          loadedWorkload.id !== workloadId ||
-          loadedBundle.id !== sourceBundleId ||
-          loadedBundle.workload_id !== workloadId
-        ) {
-          throw new Error(
-            "The selected source bundle does not belong to this workload.",
-          );
+        if (loadedWorkload.id !== workloadId) {
+          throw new Error("The selected workload could not be verified.");
         }
 
         if (loadedWorkload.status !== "active") {
           throw new Error("This workload is not active.");
         }
 
-        if (loadedBundle.status !== "verified") {
-          throw new Error(
-            "The selected source bundle is not verified. Only verified bundles can be checked for deployment.",
-          );
+        if (loadedBundle) {
+          if (
+            loadedBundle.id !== sourceBundleId ||
+            loadedBundle.workload_id !== workloadId
+          ) {
+            throw new Error(
+              "The selected source bundle does not belong to this workload.",
+            );
+          }
+
+          if (loadedBundle.status !== "verified") {
+            throw new Error("The selected source bundle is not verified.");
+          }
         }
 
         setWorkload(loadedWorkload);
         setBundle(loadedBundle);
+
+        const sourcePayload = sourceBundleId
+          ? { source_bundle_id: sourceBundleId }
+          : {
+              github_source_reference_id: githubSourceReferenceId,
+            };
 
         const createResponse = await apiRequest<ApiPreflightResponse>(
           "/v1/preflights",
@@ -357,7 +376,7 @@ function PreflightContent() {
             method: "POST",
             body: JSON.stringify({
               workload_id: workloadId,
-              source_bundle_id: sourceBundleId,
+              ...sourcePayload,
               options: {},
               force_refresh: refreshVersion > 0,
             }),
@@ -371,6 +390,14 @@ function PreflightContent() {
         setPreflight(currentPreflight);
         setReport(mapReport(currentPreflight, loadedWorkload, loadedBundle));
 
+        const sourceQuery = sourceBundleId
+          ? new URLSearchParams({
+              source_bundle_id: sourceBundleId,
+            }).toString()
+          : new URLSearchParams({
+              github_source_reference_id: githubSourceReferenceId!,
+            }).toString();
+
         while (
           active &&
           (currentPreflight.status === "queued" ||
@@ -383,7 +410,7 @@ function PreflightContent() {
           if (!active) return;
 
           const pollResponse = await apiRequest<ApiPreflightResponse>(
-            `/v1/preflights/${currentPreflight.id}`,
+            `/v1/preflights/${currentPreflight.id}?${sourceQuery}`,
           );
 
           if (!active) return;
@@ -406,7 +433,11 @@ function PreflightContent() {
             ? error.message
             : "Unable to run the pre-flight check.",
         );
-        setReport((current) => ({ ...current, status: "failed" }));
+
+        setReport((current) => ({
+          ...current,
+          status: "failed",
+        }));
       }
     };
 
@@ -419,7 +450,7 @@ function PreflightContent() {
         clearTimeout(pollTimeout);
       }
     };
-  }, [workloadId, sourceBundleId, refreshVersion]);
+  }, [workloadId, sourceBundleId, githubSourceReferenceId, refreshVersion]);
 
   const handleRefresh = useCallback(() => {
     setPageError("");
@@ -428,9 +459,12 @@ function PreflightContent() {
   }, []);
 
   const handleCreateDeployment = async () => {
+    const hasBundle = Boolean(sourceBundleId);
+    const hasGitHubSource = Boolean(githubSourceReferenceId);
+
     if (
       !workloadId ||
-      !sourceBundleId ||
+      hasBundle === hasGitHubSource ||
       !preflight ||
       (report.status !== "ready" && report.status !== "warnings") ||
       isCreatingDeployment
@@ -442,6 +476,12 @@ function PreflightContent() {
     setPageError("");
 
     try {
+      const sourcePayload = sourceBundleId
+        ? { source_bundle_id: sourceBundleId }
+        : {
+            github_source_reference_id: githubSourceReferenceId,
+          };
+
       const response = await apiRequest<ApiDeploymentResponse>(
         "/v1/deployments",
         {
@@ -451,7 +491,7 @@ function PreflightContent() {
           },
           body: JSON.stringify({
             workload_id: workloadId,
-            source_bundle_id: sourceBundleId,
+            ...sourcePayload,
             preflight_id: preflight.id,
             options: {},
           }),
@@ -459,6 +499,10 @@ function PreflightContent() {
       );
 
       const deploymentId = response.data.deployment.id;
+
+      if (!deploymentId) {
+        throw new Error("The server did not return a deployment ID.");
+      }
 
       router.push(`/deployments/${deploymentId}`);
     } catch (error) {
@@ -491,7 +535,10 @@ function PreflightContent() {
           status={report.status}
           workloadName={workload?.name || "—"}
           environment={workload ? formatLabel(workload.environment) : "—"}
-          sourceName={bundle?.filename || "—"}
+          sourceName={
+            bundle?.filename ||
+            (githubSourceReferenceId ? "GitHub Repository" : "—")
+          }
         />
 
         {pageError && (

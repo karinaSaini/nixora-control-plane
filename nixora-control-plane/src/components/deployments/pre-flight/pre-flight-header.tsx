@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
 import {
-  ArrowLeft,
   Info,
   LoaderCircle,
   CheckCircle2,
@@ -34,19 +32,18 @@ const statusLabels: Record<PreflightStatus, string> = {
 
 const statusStyles: Record<PreflightStatus, string> = {
   running:
-    "border-[#52A8FF] bg-[#0A1A2F] text-[#52A8FF] [.light_&]:border-[#0062D1] [.light_&]:bg-[#EAF3FF] [.light_&]:text-[#0062D1]",
+    "bg-[#0A1A2F] text-[#52A8FF] [.light_&]:bg-[#EAF3FF] [.light_&]:text-[#0062D1]",
   ready:
-    "border-[#45D483] bg-[#0A1F14] text-[#45D483] [.light_&]:border-[#16794A] [.light_&]:bg-[#EAF7EF] [.light_&]:text-[#16794A]",
+    "bg-[#0A1F14] text-[#45D483] [.light_&]:bg-[#EAF7EF] [.light_&]:text-[#16794A]",
   warnings:
-    "border-[#F5A524] bg-[#1F1607] text-[#F5A524] [.light_&]:border-[#9A5B00] [.light_&]:bg-[#FFF6E5] [.light_&]:text-[#9A5B00]",
+    "bg-[#1F1607] text-[#F5A524] [.light_&]:bg-[#FFF6E5] [.light_&]:text-[#9A5B00]",
   blocking:
-    "border-[#FF6166] bg-[#240D0E] text-[#FF6166] [.light_&]:border-[#C0262D] [.light_&]:bg-[#FFECEC] [.light_&]:text-[#C0262D]",
+    "bg-[#240D0E] text-[#FF6166] [.light_&]:bg-[#FFECEC] [.light_&]:text-[#C0262D]",
   stale:
-    "border-[#F5A524] bg-[#1F1607] text-[#F5A524] [.light_&]:border-[#9A5B00] [.light_&]:bg-[#FFF6E5] [.light_&]:text-[#9A5B00]",
+    "bg-[#1F1607] text-[#F5A524] [.light_&]:bg-[#FFF6E5] [.light_&]:text-[#9A5B00]",
   expired:
-    "border-[#A3A3A3] bg-[#1A1A1A] text-[#A3A3A3] [.light_&]:border-[#666666] [.light_&]:bg-[#F2F2F2] [.light_&]:text-[#666666]",
-  failed:
-    "border-[#FF6166] bg-background text-[#FF6166] [.light_&]:border-[#C0262D] [.light_&]:text-[#C0262D]",
+    "bg-[#1A1A1A] text-[#A3A3A3] [.light_&]:bg-[#F2F2F2] [.light_&]:text-[#666666]",
+  failed: "bg-background text-[#FF6166] [.light_&]:text-[#C0262D]",
 };
 
 const statusIcons: Record<PreflightStatus, typeof CheckCircle2> = {
@@ -69,14 +66,6 @@ export function PreflightHeader({
 
   return (
     <header className="mb-5 min-w-0">
-      <Link
-        href="/deployments/new"
-        className="mb-4 inline-flex min-h-8 items-center gap-2 rounded-md text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-      >
-        <ArrowLeft className="size-3.5 shrink-0" />
-        <span>Back to new deployment</span>
-      </Link>
-
       <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">

@@ -25,6 +25,7 @@ type GitHubRepositoryStepProps = {
   onSelectRepository: (repository: GitHubRepository) => void;
   onBackToDeployment: () => void;
   onContinue: () => void;
+  browseOnly?: boolean;
   loading?: boolean;
   error?: boolean;
   connectionUnavailable?: boolean;
@@ -52,6 +53,7 @@ export function GitHubRepositoryStep({
   onSelectRepository,
   onBackToDeployment,
   onContinue,
+  browseOnly = false,
   loading = false,
   error = false,
   connectionUnavailable = false,
@@ -85,7 +87,9 @@ export function GitHubRepositoryStep({
           </h2>
 
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Select the GitHub repository you want to deploy from.
+            {browseOnly
+              ? "Browse repositories available to your connected GitHub account."
+              : "Select the GitHub repository you want to deploy from."}
           </p>
         </div>
 
@@ -319,23 +323,25 @@ export function GitHubRepositoryStep({
           onClick={onBackToDeployment}
           className="inline-flex h-10 cursor-pointer items-center justify-center px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
-          Back to deployment
+          {browseOnly ? "Back to source connections" : "Back to deployment"}
         </button>
 
-        <button
-          type="button"
-          disabled={
-            !selectedRepository ||
-            selectedRepository.accessible === false ||
-            loading ||
-            error ||
-            connectionUnavailable
-          }
-          onClick={onContinue}
-          className="btn-primary inline-flex h-10 cursor-pointer items-center justify-center px-5 text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Continue
-        </button>
+        {!browseOnly && (
+          <button
+            type="button"
+            disabled={
+              !selectedRepository ||
+              selectedRepository.accessible === false ||
+              loading ||
+              error ||
+              connectionUnavailable
+            }
+            onClick={onContinue}
+            className="btn-primary inline-flex h-10 cursor-pointer items-center justify-center px-5 text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Continue
+          </button>
+        )}
       </div>
     </div>
   );
