@@ -20,6 +20,7 @@ type ApprovalConfirmationDialogProps = {
   approvalReason: string;
   rejectionReason: string;
   rejectionReasonError: string | null;
+  actionError: string | null;
   submitting: boolean;
   onRejectionReasonChange: (value: string) => void;
   onCancel: () => void;
@@ -32,6 +33,7 @@ export function ApprovalConfirmationDialog({
   approvalReason,
   rejectionReason,
   rejectionReasonError,
+  actionError,
   submitting,
   onRejectionReasonChange,
   onCancel,
@@ -58,6 +60,16 @@ export function ApprovalConfirmationDialog({
               : "This will record your rejection. The deployment will not proceed to production."}
           </DialogDescription>
         </DialogHeader>
+
+        {actionError && (
+          <div
+            role="alert"
+            className="mt-5 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5"
+          >
+            <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+            <p className="text-sm text-destructive">{actionError}</p>
+          </div>
+        )}
 
         {isApprove ? (
           approvalReason.trim() && (

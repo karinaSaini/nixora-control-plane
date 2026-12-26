@@ -245,7 +245,7 @@ export function EmailVerification({
               </Button>
 
               <p className="text-center text-[11px] leading-5 text-muted-foreground sm:text-xs">
-                After verifying your address, return here to sign in.
+                After verifying your address, you may close this tab.
               </p>
             </div>
           </>

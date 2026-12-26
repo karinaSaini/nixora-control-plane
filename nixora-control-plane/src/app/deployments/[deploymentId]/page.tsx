@@ -28,6 +28,7 @@ import {
   type DeploymentEvent,
 } from "@/components/deployments/detail/deployment-events";
 import { DeploymentSteps } from "@/components/deployments/detail/deployment-steps";
+import { streamDeploymentEvents } from "@/lib/api/deployment-events";
 
 import {
   fetchDeploymentStep,
@@ -253,6 +254,7 @@ export default function DeploymentDetailPage() {
     useState<ComparisonStatus>("waiting");
   const [comparisonError, setComparisonError] = useState<string | null>(null);
   const [comparisonRefreshKey, setComparisonRefreshKey] = useState(0);
+  const [workflowRefreshKey, setWorkflowRefreshKey] = useState(0);
 
   const fetchDeployment = useCallback(async () => {
     if (!deploymentId) return;
@@ -290,9 +292,136 @@ export default function DeploymentDetailPage() {
     }
   }, [deploymentId]);
 
+  const refreshDeployment = useCallback(async () => {
+    if (!deploymentId) return;
+
+    try {
+      const response = await apiRequest<ApiEnvelope<DeploymentDetailResponse>>(
+        `/v1/deployments/${encodeURIComponent(deploymentId)}`,
+      );
+
+      setData(response.data);
+    } catch (err) {
+      console.error("Unable to refresh deployment details:", err);
+    }
+  }, [deploymentId]);
+
   useEffect(() => {
     void fetchDeployment();
   }, [fetchDeployment]);
+
+  useEffect(() => {
+    if (!deploymentId || !data?.deployment) return;
+
+    let cancelled = false;
+    let lastEventId: string | null = null;
+    let currentStatus: string = data.deployment.status;
+    const controller = new AbortController();
+
+    const isTerminal = (status: string) =>
+      ["succeeded", "failed", "cancelled"].includes(status);
+
+    const connect = async () => {
+      while (!cancelled && !isTerminal(currentStatus)) {
+        try {
+          await streamDeploymentEvents(deploymentId, {
+            lastEventId,
+            signal: controller.signal,
+
+            onEvent: (event) => {
+              lastEventId = String(event.sequence);
+
+              if (event.to_status) {
+                currentStatus = event.to_status;
+
+                setData((current) => {
+                  if (!current) return current;
+
+                  return {
+                    ...current,
+                    deployment: {
+                      ...current.deployment,
+                      status: event.to_status as BackendDeploymentStatus,
+                    },
+                    events: [
+                      ...current.events.filter(
+                        (item) =>
+                          item.id !== event.event_id &&
+                          item.sequence !== event.sequence,
+                      ),
+                      {
+                        id: event.event_id,
+                        sequence: event.sequence,
+                        type: event.type,
+                        from_status: event.from_status,
+                        to_status: event.to_status,
+                        payload: event.payload,
+                        created_at: event.created_at,
+                      },
+                    ],
+                  };
+                });
+              } else {
+                setData((current) => {
+                  if (!current) return current;
+
+                  return {
+                    ...current,
+                    events: [
+                      ...current.events.filter(
+                        (item) =>
+                          item.id !== event.event_id &&
+                          item.sequence !== event.sequence,
+                      ),
+                      {
+                        id: event.event_id,
+                        sequence: event.sequence,
+                        type: event.type,
+                        from_status: event.from_status,
+                        to_status: event.to_status,
+                        payload: event.payload,
+                        created_at: event.created_at,
+                      },
+                    ],
+                  };
+                });
+              }
+
+              void refreshDeployment();
+              setWorkflowRefreshKey((value) => value + 1);
+            },
+          });
+        } catch (err) {
+          if (cancelled || controller.signal.aborted) return;
+
+          const status = getErrorStatus(err);
+
+          if ([401, 403, 404].includes(status ?? 0)) {
+            console.error("Deployment event stream stopped:", err);
+            return;
+          }
+
+          if (status === 410) {
+            lastEventId = null;
+            void refreshDeployment();
+          } else {
+            console.error("Deployment event stream disconnected:", err);
+          }
+        }
+
+        if (cancelled || isTerminal(currentStatus)) return;
+
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
+    };
+
+    void connect();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [deploymentId, data?.deployment.id, refreshDeployment]);
 
   useEffect(() => {
     if (!deploymentId || !data?.deployment) {
@@ -428,7 +557,6 @@ export default function DeploymentDetailPage() {
     if (!deploymentId) return;
 
     let cancelled = false;
-    let attempts = 0;
     let timeout: ReturnType<typeof setTimeout> | undefined;
 
     const stepNames = [
@@ -439,6 +567,10 @@ export default function DeploymentDetailPage() {
       "cloudflare_deployer",
       "health_verifier",
     ];
+
+    const isTerminal = ["succeeded", "failed", "cancelled"].includes(
+      data?.deployment.status ?? "",
+    );
 
     const loadWorkflowSteps = async () => {
       const results = await Promise.allSettled(
@@ -471,14 +603,11 @@ export default function DeploymentDetailPage() {
         ...updatedSteps,
       }));
 
-      attempts += 1;
-
-      if (attempts < 30) {
+      if (!cancelled && !isTerminal) {
         timeout = setTimeout(loadWorkflowSteps, 3000);
       }
     };
 
-    setWorkflowSteps({});
     void loadWorkflowSteps();
 
     return () => {
@@ -488,7 +617,7 @@ export default function DeploymentDetailPage() {
         clearTimeout(timeout);
       }
     };
-  }, [deploymentId]);
+  }, [deploymentId, workflowRefreshKey, data?.deployment.status]);
 
   const handleCreateDeployment = () => {
     router.push("/deployments/new");

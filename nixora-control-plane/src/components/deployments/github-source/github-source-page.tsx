@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, CircleCheck, Info, Layers3 } from "lucide-react";
+import { CheckCircle2, CircleCheck, Info } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { apiRequest } from "@/lib/api";
@@ -917,7 +917,6 @@ export function GitHubSourcePage() {
                 <Card className="gap-0 overflow-hidden border-border bg-card py-0 shadow-none">
                   <CardHeader className="px-4 py-4 sm:px-5">
                     <CardTitle className="flex items-center gap-2.5 text-sm font-semibold text-card-foreground">
-                      <Layers3 className="size-4 text-muted-foreground" />
                       Deployment summary
                     </CardTitle>
                     <p className="text-xs leading-relaxed text-muted-foreground">

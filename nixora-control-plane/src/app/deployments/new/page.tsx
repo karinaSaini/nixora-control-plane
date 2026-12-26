@@ -429,6 +429,10 @@ function NewDeploymentContent() {
     };
   }, [retryCount]);
 
+  const requiresProductionApproval = ["production", "prod"].includes(
+    workload?.environment?.trim().toLowerCase() ?? "",
+  );
+
   const verifiedBundles = bundles.filter((item) => item.status === "verified");
 
   const sourceReady =
@@ -777,23 +781,24 @@ function NewDeploymentContent() {
                     outputDirectory={outputDirectory}
                     onOutputDirectoryChange={setOutputDirectory}
                   />
-
-                  <Card className="rounded-xl border border-[#F5A524]/20 bg-[#FFF6E5] text-[#9A5B00] shadow-none dark:border-[#F5A524]/20 dark:bg-[#1F1607] dark:text-[#F5A524]">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <Clock3 className="mt-0.5 size-4 shrink-0 text-[#9A5B00] dark:text-[#F5A524]" />
-                        <div>
-                          <p className="text-[13px] font-semibold text-[#9A5B00] dark:text-[#F5A524]">
-                            Production deployments wait for approval
-                          </p>
-                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                            After you create it, an eligible admin other than
-                            you must approve before analysis and build start.
-                          </p>
+                  {requiresProductionApproval && (
+                    <Card className="rounded-xl border border-[#F5A524]/20 bg-[#FFF6E5] text-[#9A5B00] shadow-none dark:border-[#F5A524]/20 dark:bg-[#1F1607] dark:text-[#F5A524]">
+                      <CardContent className="p-4">
+                        <div className="flex items-start gap-3">
+                          <Clock3 className="mt-0.5 size-4 shrink-0 text-[#9A5B00] dark:text-[#F5A524]" />
+                          <div>
+                            <p className="text-[13px] font-semibold text-[#9A5B00] dark:text-[#F5A524]">
+                              Production deployments wait for approval
+                            </p>
+                            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                              After you create it, an eligible admin other than
+                              you must approve before analysis and build start.
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    </CardContent>
-                  </Card>
+                      </CardContent>
+                    </Card>
+                  )}
 
                   <div className="flex flex-wrap items-center gap-5 pt-0.5">
                     <button

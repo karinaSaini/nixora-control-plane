@@ -288,8 +288,8 @@ export default function ApprovalReviewPage() {
       }
 
       setActionError(
-        mappedState
-          ? null
+        err instanceof Error && err.message
+          ? err.message
           : "Unable to submit the approval decision. Please try again.",
       );
     } finally {
@@ -444,7 +444,7 @@ export default function ApprovalReviewPage() {
             onViewDeployment={handleBackToDeployment}
             onBackToDeployment={handleBackToDeployment}
             decisionDetails={{
-              person: approval.approver_id ?? "Approver",
+              person: approval.approver_name ?? "Not available",
               time: formatApprovalDate(approval.decided_at),
               reason: approval.reason ?? "No reason provided",
             }}
@@ -620,6 +620,7 @@ export default function ApprovalReviewPage() {
           approvalReason={reason}
           rejectionReason={rejectionReason}
           rejectionReasonError={rejectionReasonError}
+          actionError={actionError}
           submitting={submitting}
           onRejectionReasonChange={(value) => {
             setRejectionReason(value);
@@ -631,7 +632,6 @@ export default function ApprovalReviewPage() {
           onCancel={() => {
             setDialog(null);
             setRejectionReasonError(null);
-            setActionError(null);
           }}
           onConfirm={handleConfirm}
         />

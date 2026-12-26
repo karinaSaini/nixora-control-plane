@@ -13,6 +13,7 @@ interface WorkloadsToolbarProps {
   search: string;
   onSearchChange: (value: string) => void;
   environment: string;
+  environments: string[];
   onEnvironmentChange: (value: string) => void;
   type: string;
   onTypeChange: (value: string) => void;
@@ -36,6 +37,7 @@ export function WorkloadsToolbar({
   search,
   onSearchChange,
   environment,
+  environments,
   onEnvironmentChange,
   type,
   onTypeChange,
@@ -84,12 +86,11 @@ export function WorkloadsToolbar({
             <SelectItem value="All" className={selectItemClass}>
               All environments
             </SelectItem>
-            <SelectItem value="Production" className={selectItemClass}>
-              Production
-            </SelectItem>
-            <SelectItem value="Staging" className={selectItemClass}>
-              Staging
-            </SelectItem>
+            {environments.map((value) => (
+              <SelectItem key={value} value={value} className={selectItemClass}>
+                <span className="capitalize">{value}</span>
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
 

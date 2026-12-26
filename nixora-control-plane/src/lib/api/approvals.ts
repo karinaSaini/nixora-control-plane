@@ -17,6 +17,7 @@ export type ApiDeploymentApproval = {
   status: ApprovalStatus;
   decision: ApprovalDecision | null;
   approver_id: string | null;
+  approver_name: string | null;
   reason: string | null;
   source_fingerprint: string;
   config_revision: number;

@@ -149,10 +149,7 @@ function mapApiWorkload(item: ApiWorkload): Workload {
     id: item.id,
     name: item.name,
     type: workloadTypeLabels[item.type] ?? "Frontend app",
-    environment:
-      item.environment.toLowerCase() === "production"
-        ? "Production"
-        : "Staging",
+    environment: item.environment,
     provider: providerTarget || "—",
     deployment: item.latest_deployment_id ?? "—",
     updatedAt: updated.label,
@@ -204,6 +201,13 @@ export function WorkloadsList({ showError }: { showError: boolean }) {
 
   const [search, setSearch] = useState("");
   const [environment, setEnvironment] = useState("All");
+  const environments = useMemo(
+    () =>
+      [...new Set(workloads.map((workload) => workload.environment).filter(Boolean))].sort(
+        (a, b) => a.localeCompare(b),
+      ),
+    [workloads],
+  );
   const [type, setType] = useState("All");
   const [status, setStatus] = useState("All");
   const [sortDescending, setSortDescending] = useState(true);
@@ -453,6 +457,7 @@ export function WorkloadsList({ showError }: { showError: boolean }) {
               setCurrentPage(1);
             }}
             environment={environment}
+            environments={environments}
             onEnvironmentChange={(value) => {
               setEnvironment(value);
               setCurrentPage(1);
@@ -747,12 +752,12 @@ function EnvironmentBadge({ environment }: { environment: string }) {
     <Badge
       variant="outline"
       className={`whitespace-nowrap rounded-md border px-2 py-1 text-[10px] font-normal ${
-        environment === "Production"
+        environment.toLowerCase() === "production"
           ? "app-environment-production"
           : "app-environment-other"
       }`}
     >
-      {environment}
+      <span className="capitalize">{environment}</span>
     </Badge>
   );
 }

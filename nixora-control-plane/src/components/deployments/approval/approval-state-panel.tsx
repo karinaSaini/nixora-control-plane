@@ -81,7 +81,7 @@ const stateMessages: Record<
   },
 
   already_decided: {
-    title: "Approved by Maya Chen",
+    title: "This approval has already been decided",
     description:
       "Another eligible approver has already made a decision on this deployment.",
     icon: CircleCheck,

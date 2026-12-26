@@ -14,7 +14,7 @@ export interface Workload {
   id: string;
   name: string;
   type: WorkloadType;
-  environment: "Production" | "Staging";
+  environment: string;
   provider: string;
   deployment: string;
   updatedAt: string;

@@ -91,10 +91,7 @@ function mapApiWorkload(item: ApiWorkload): Workload {
     id: item.id,
     name: item.name,
     type: workloadTypeLabels[item.type] ?? "Frontend app",
-    environment:
-      item.environment.toLowerCase() === "production"
-        ? "Production"
-        : "Staging",
+    environment: item.environment,
     provider:
       [item.provider, item.runtime_target]
         .filter((value): value is string => Boolean(value))
