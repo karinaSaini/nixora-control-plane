@@ -293,7 +293,7 @@ export default function CreateWorkloadPage() {
                               min-h-9 rounded-lg px-2 py-2
                               text-xs font-medium transition-colors
                               focus-visible:outline-none
-                              focus-visible:ring-2 focus-visible:ring-ring/40
+                              focus-visible:ring-2 focus-visible:ring-ring/40 cursor-pointer
                               ${
                                 selected
                                   ? "border border-border bg-card text-foreground shadow-sm"

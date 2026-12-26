@@ -23,6 +23,11 @@ import { DeploymentDetailSkeleton } from "@/components/deployments/detail/deploy
 import { DeploymentReleaseChanges } from "@/components/deployments/detail/deployment-release-changes";
 import { fetchAllApiWorkloads } from "@/lib/api/workloads";
 import { DeploymentLogs } from "@/components/deployments/detail/deployment-logs";
+import {
+  DeploymentEvents,
+  type DeploymentEvent,
+} from "@/components/deployments/detail/deployment-events";
+import { DeploymentSteps } from "@/components/deployments/detail/deployment-steps";
 
 import {
   fetchDeploymentStep,
@@ -109,16 +114,6 @@ type DeploymentRecord = {
   updated_at?: string | null;
 };
 
-type DeploymentEvent = {
-  id: string;
-  sequence: number;
-  type: string;
-  from_status?: string | null;
-  to_status?: string | null;
-  payload?: Record<string, unknown> | null;
-  created_at?: string | null;
-};
-
 type DeploymentDetailResponse = {
   deployment: DeploymentRecord;
   events: DeploymentEvent[];
@@ -202,12 +197,6 @@ function formatDate(value?: string | null) {
       timeZone: "UTC",
     }) + " UTC"
   );
-}
-
-function formatEventPayload(payload?: Record<string, unknown> | null) {
-  if (!payload || Object.keys(payload).length === 0) return null;
-
-  return JSON.stringify(payload, null, 2);
 }
 
 function getErrorStatus(error: unknown): number | undefined {
@@ -327,7 +316,7 @@ export default function DeploymentDetailPage() {
           setRequestedBy(latestApproval?.requester_name ?? null);
           setApprovalDeadline(
             data?.deployment.status === "awaiting_approval"
-              ? pendingApproval?.deadline_at ?? null
+              ? (pendingApproval?.deadline_at ?? null)
               : null,
           );
         }
@@ -710,80 +699,21 @@ export default function DeploymentDetailPage() {
         )}
 
         {activeTab === "events" && (
-          <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
-            <div className="mb-5">
-              <h2 className="text-sm font-semibold text-foreground">
-                Deployment events
-              </h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Events recorded for this deployment.
-              </p>
-            </div>
-
-            {events.length === 0 ? (
-              <p className="py-5 text-sm text-muted-foreground">
-                No deployment events are available yet.
-              </p>
-            ) : (
-              <div className="divide-y divide-border">
-                {events.map((event) => {
-                  const payloadText = formatEventPayload(event.payload);
-
-                  return (
-                    <div
-                      key={event.id}
-                      className="space-y-2 py-4 first:pt-0 last:pb-0"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="break-all text-sm font-medium text-foreground">
-                            {event.type}
-                          </p>
-
-                          {(event.from_status || event.to_status) && (
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              {event.from_status ?? "—"} →{" "}
-                              {event.to_status ?? "—"}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="shrink-0 text-right">
-                          <p className="text-xs tabular-nums text-muted-foreground">
-                            #{event.sequence}
-                          </p>
-                          {event.created_at && (
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              {formatDate(event.created_at)}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      {payloadText && (
-                        <pre className="overflow-x-auto rounded-lg bg-muted/60 p-3 font-mono text-[11px] leading-relaxed text-muted-foreground">
-                          {payloadText}
-                        </pre>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <DeploymentEvents events={events} formatDate={formatDate} />
         )}
 
-        {activeTab === "logs" && <DeploymentLogs deploymentId={deploymentId} />}
+        {activeTab === "logs" && (
+          <DeploymentLogs
+            deploymentId={deploymentId}
+            deploymentStatus={deployment.status}
+          />
+        )}
 
         {activeTab === "steps" && (
-          <div className="rounded-xl border border-border bg-card p-6">
-            <p className="text-sm font-medium text-foreground">
-              Deployment steps
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Step data will be connected through the deployment step API.
-            </p>
-          </div>
+          <DeploymentSteps
+            workflowSteps={workflowSteps}
+            releaseStep={releaseStep}
+          />
         )}
       </section>
     </AppLayout>

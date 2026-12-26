@@ -14,7 +14,6 @@ import {
   Check,
   CheckCircle2,
   XCircle,
-  Info,
 } from "lucide-react";
 
 import { apiRequest } from "@/lib/api";
@@ -470,16 +469,13 @@ export default function ApprovalReviewPage() {
                       Configuration and source information for this deployment
                     </p>
                   </div>
-                  <div className="hidden size-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted/30 sm:flex">
-                    <Info className="size-4 text-muted-foreground" />
-                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {approvalDetails.map((item) => (
                     <div
                       key={item.label}
-                      className="flex min-h-[88px] min-w-0 flex-col justify-center rounded-xl border border-border/70 bg-muted/15 px-4 py-3.5 transition-colors hover:bg-muted/30"
+                      className="flex min-h-22 min-w-0 flex-col justify-center rounded-xl border border-border/70 bg-muted/15 px-4 py-3.5 transition-colors hover:bg-muted/30"
                     >
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                         {item.label}
@@ -571,7 +567,7 @@ export default function ApprovalReviewPage() {
                       REQUESTED BY
                     </p>
 
-                    <p className="break-words text-sm font-semibold leading-6 text-foreground">
+                    <p className="wrap-break-word text-sm font-semibold leading-6 text-foreground">
                       {approval?.requester_name || "—"}
                     </p>
                   </div>
