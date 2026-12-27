@@ -288,9 +288,13 @@ export default function ApprovalReviewPage() {
       }
 
       setActionError(
-        err instanceof Error && err.message
-          ? err.message
-          : "Unable to submit the approval decision. Please try again.",
+        errorCode === "APPROVER_SEPARATION_REQUIRED"
+          ? requestedDecision === "reject"
+            ? "The requester cannot reject their own deployment."
+            : "The requester cannot approve their own deployment."
+          : err instanceof Error && err.message
+            ? err.message
+            : "Unable to submit the approval decision. Please try again.",
       );
     } finally {
       setSubmitting(false);
