@@ -6,8 +6,8 @@ type ApiErrorResponse = {
   error?:
     | string
     | {
-        message?: string;
         code?: string;
+        message?: string;
       };
 };
 
@@ -88,29 +88,19 @@ export async function apiRequest<T>(
   }
 
   if (!response.ok) {
-    const errorData =
-      typeof data === "object" && data !== null
-        ? (data as ApiErrorResponse)
-        : {};
-
+    const errorData = data as ApiErrorResponse;
     const nestedError =
-      typeof errorData.error === "object" && errorData.error !== null
-        ? errorData.error
-        : undefined;
+      typeof errorData?.error === "object" ? errorData.error : undefined;
 
-    const message =
+    throw new ApiError(
       nestedError?.message ||
-      errorData.message ||
-      (typeof errorData.error === "string" ? errorData.error : undefined) ||
-      `Request failed with status ${response.status}`;
-
-    const code = nestedError?.code || errorData.code;
-
-    if (response.status === 401 && code === "ACCESS_TOKEN_EXPIRED") {
-      handleExpiredSession();
-    }
-
-    throw new ApiError(message, response.status, data, code);
+        errorData?.message ||
+        (typeof errorData?.error === "string" ? errorData.error : undefined) ||
+        `Request failed with status ${response.status}`,
+      response.status,
+      data,
+      nestedError?.code || errorData?.code,
+    );
   }
 
   return data as T;

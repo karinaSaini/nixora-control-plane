@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff, AlertCircle, ArrowRight, Info } from "lucide-react";
@@ -49,6 +49,45 @@ interface CurrentUserResponse {
   };
 }
 
+interface WorkOSCompletionResponse {
+  data: {
+    redirect_uri: string;
+  };
+}
+
+const WORKOS_AUTH_ID_STORAGE_KEY = "nixora_workos_external_auth_id";
+
+async function completeWorkOSHandoff(
+  externalAuthId: string,
+  accessToken: string,
+): Promise<string> {
+  const response = await apiRequest<WorkOSCompletionResponse>(
+    "/v1/auth/workos/complete",
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}` },
+      body: JSON.stringify({ external_auth_id: externalAuthId }),
+    },
+  );
+
+  const redirectUri = response?.data?.redirect_uri;
+  if (typeof redirectUri !== "string") {
+    throw new Error("WorkOS returned an invalid sign-in continuation.");
+  }
+
+  let parsedRedirect: URL;
+  try {
+    parsedRedirect = new URL(redirectUri);
+  } catch {
+    throw new Error("WorkOS returned an invalid sign-in continuation.");
+  }
+  if (parsedRedirect.protocol !== "https:") {
+    throw new Error("WorkOS returned an insecure sign-in continuation.");
+  }
+
+  return parsedRedirect.toString();
+}
+
 export function SignInForm() {
   const router = useRouter();
   const { setAccountName } = useTheme();
@@ -56,6 +95,77 @@ export function SignInForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [workosAuthId] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    const params = new URLSearchParams(window.location.search);
+    return (
+      params.get("external_auth_id") ??
+      params.get("internal_auth_id") ??
+      sessionStorage.getItem(WORKOS_AUTH_ID_STORAGE_KEY)
+    );
+  });
+  const [hasExistingSession, setHasExistingSession] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      Boolean(sessionStorage.getItem("access_token")),
+  );
+  const handoffStarted = useRef(false);
+
+  const continueWorkOSHandoff = useCallback(
+    async (externalAuthId: string, accessToken: string) => {
+      if (handoffStarted.current) return;
+      handoffStarted.current = true;
+      setIsSubmitting(true);
+      setError("");
+
+      try {
+        const redirectUri = await completeWorkOSHandoff(
+          externalAuthId,
+          accessToken,
+        );
+        sessionStorage.removeItem(WORKOS_AUTH_ID_STORAGE_KEY);
+        window.location.assign(redirectUri);
+      } catch (err) {
+        handoffStarted.current = false;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Could not continue WorkOS authorization. Please try again.",
+        );
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    // WorkOS documents external_auth_id. Accept the observed internal_auth_id
+    // alias too, but always send the value to the gateway as external_auth_id.
+    const queryAuthId =
+      params.get("external_auth_id") ?? params.get("internal_auth_id");
+
+    if (queryAuthId) {
+      sessionStorage.setItem(WORKOS_AUTH_ID_STORAGE_KEY, queryAuthId);
+      params.delete("external_auth_id");
+      params.delete("internal_auth_id");
+      const remainingQuery = params.toString();
+      const cleanUrl = `${window.location.pathname}${remainingQuery ? `?${remainingQuery}` : ""}`;
+      window.history.replaceState(window.history.state, "", cleanUrl);
+    }
+
+    const pendingAuthId = queryAuthId ?? workosAuthId;
+    if (!pendingAuthId) return;
+
+    const existingAccessToken = sessionStorage.getItem("access_token");
+    if (!existingAccessToken) return;
+
+    const handoffTimer = window.setTimeout(() => {
+      void continueWorkOSHandoff(pendingAuthId, existingAccessToken);
+    }, 0);
+    return () => window.clearTimeout(handoffTimer);
+  }, [continueWorkOSHandoff, workosAuthId]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -131,6 +241,12 @@ export function SignInForm() {
 
       window.dispatchEvent(new Event("session-updated"));
 
+      if (workosAuthId) {
+        setHasExistingSession(true);
+        await continueWorkOSHandoff(workosAuthId, response.data.access_token);
+        return;
+      }
+
       router.push("/");
     } catch (err) {
       console.error("Login API error:", err);
@@ -152,6 +268,15 @@ export function SignInForm() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  async function retryWorkOSHandoff() {
+    const accessToken = sessionStorage.getItem("access_token");
+    if (!workosAuthId || !accessToken) {
+      setError("Please sign in again to continue this WorkOS request.");
+      return;
+    }
+    await continueWorkOSHandoff(workosAuthId, accessToken);
   }
 
   const inputClass =
@@ -247,6 +372,18 @@ export function SignInForm() {
                 {error}
               </AlertDescription>
             </Alert>
+          )}
+
+          {workosAuthId && hasExistingSession && error && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={retryWorkOSHandoff}
+              className="h-11 w-full cursor-pointer text-sm disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isSubmitting ? "Continuing to WorkOS..." : "Continue to WorkOS"}
+            </Button>
           )}
 
           {/* Submit */}
