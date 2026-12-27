@@ -196,17 +196,20 @@ export function GitHubCommitStep({
 
               <span className="truncate font-mono text-[13px] text-foreground">
                 {loadingBranches
-                  ? "Loading branches..."
+                  ? "Fetching available branches..."
                   : selectedBranch || "Select a branch"}
               </span>
             </span>
 
             <span className="flex shrink-0 items-center gap-3">
               {loadingBranches ? (
-                <LoaderCircle
-                  className="size-4 animate-spin text-[#0062D1] dark:text-[#52A8FF]"
-                  strokeWidth={4}
-                />
+                <span className="relative flex size-6 shrink-0 items-center justify-center">
+                  <span className="absolute size-5 rounded-full border-2 border-[#7D57EF]/20" />
+                  <LoaderCircle
+                    className="relative size-5 animate-spin text-[#A78BFA]"
+                    strokeWidth={2.5}
+                  />
+                </span>
               ) : (
                 <>
                   {currentBranch && (
@@ -396,7 +399,7 @@ export function GitHubCommitStep({
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-border">
+            <div className="max-h-[min(50vh,32rem)] divide-y divide-border overflow-y-auto overscroll-contain">
               {commits.map((commit) => {
                 const selected = selectedCommitSha === commit.sha;
                 const valid = commit.valid !== false;
@@ -446,7 +449,7 @@ export function GitHubCommitStep({
                           event.stopPropagation();
                           void copySHA(commit.sha);
                         }}
-                        className="inline-flex items-center gap-1 whitespace-nowrap text-[10px] text-muted-foreground transition-colors hover:text-foreground"
+                        className="inline-flex items-center gap-1 whitespace-nowrap text-[10px] text-muted-foreground transition-colors hover:text-foreground !cursor-pointer"
                         aria-label={`Copy full SHA for ${commit.message}`}
                       >
                         {copiedSha === commit.sha ? (
@@ -467,7 +470,7 @@ export function GitHubCommitStep({
       )}
 
       {/* Navigation */}
-      <div className="mt-5 flex flex-row items-center justify-center gap-3 sm:justify-end">
+      <div className="sticky bottom-0 z-20 mt-5 flex flex-row items-center justify-center gap-3  bg-background/95 px-2 py-3 backdrop-blur-sm sm:justify-end">
         <button
           type="button"
           onClick={onBack}
