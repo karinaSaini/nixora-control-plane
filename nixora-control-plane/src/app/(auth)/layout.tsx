@@ -9,7 +9,9 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   const showBranding =
-    pathname === "/sign-in" || pathname === "/create-account";
+    pathname === "/sign-in" ||
+    pathname === "/mcp-sign-in" ||
+    pathname === "/create-account";
 
   return (
     <div className="min-h-dvh w-full bg-background text-foreground">

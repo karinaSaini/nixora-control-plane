@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff, AlertCircle, ArrowRight, Info } from "lucide-react";
@@ -49,43 +49,6 @@ interface CurrentUserResponse {
   };
 }
 
-interface WorkOSCompletionResponse {
-  data: {
-    redirect_uri: string;
-  };
-}
-
-async function completeWorkOSHandoff(
-  externalAuthId: string,
-  accessToken: string,
-): Promise<string> {
-  const response = await apiRequest<WorkOSCompletionResponse>(
-    "/v1/auth/workos/complete",
-    {
-      method: "POST",
-      headers: { Authorization: `Bearer ${accessToken}` },
-      body: JSON.stringify({ external_auth_id: externalAuthId }),
-    },
-  );
-
-  const redirectUri = response?.data?.redirect_uri;
-  if (typeof redirectUri !== "string") {
-    throw new Error("WorkOS returned an invalid sign-in continuation.");
-  }
-
-  let parsedRedirect: URL;
-  try {
-    parsedRedirect = new URL(redirectUri);
-  } catch {
-    throw new Error("WorkOS returned an invalid sign-in continuation.");
-  }
-  if (parsedRedirect.protocol !== "https:") {
-    throw new Error("WorkOS returned an insecure sign-in continuation.");
-  }
-
-  return parsedRedirect.toString();
-}
-
 export function SignInForm() {
   const router = useRouter();
   const { setAccountName } = useTheme();
@@ -93,80 +56,6 @@ export function SignInForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [workosAuthId, setWorkosAuthId] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null;
-    const params = new URLSearchParams(window.location.search);
-    return (
-      params.get("external_auth_id") ??
-      params.get("internal_auth_id")
-    );
-  });
-  const [workosHandoffMissing] = useState(() => {
-    if (typeof window === "undefined") return false;
-    const params = new URLSearchParams(window.location.search);
-    return (
-      params.has("client_id") &&
-      !params.has("external_auth_id") &&
-      !params.has("internal_auth_id")
-    );
-  });
-  const handoffStarted = useRef(false);
-
-  const continueWorkOSHandoff = useCallback(
-    async (externalAuthId: string, accessToken: string) => {
-      if (handoffStarted.current) return;
-      handoffStarted.current = true;
-      setIsSubmitting(true);
-      setError("");
-
-      try {
-        const redirectUri = await completeWorkOSHandoff(
-          externalAuthId,
-          accessToken,
-        );
-        window.location.assign(redirectUri);
-      } catch {
-        // WorkOS handoff IDs are single-use. Do not make a failed request
-        // retryable with the same ID; the user must start a new MCP flow.
-        setWorkosAuthId(null);
-        setError(
-          "Could not complete this WorkOS request. Start a new connection from your MCP client and try again.",
-        );
-      } finally {
-        setIsSubmitting(false);
-      }
-    },
-    [],
-  );
-
-  useEffect(() => {
-    // Remove values left by older builds; WorkOS handoff IDs are single-use.
-    sessionStorage.removeItem("nixora_workos_external_auth_id");
-    const params = new URLSearchParams(window.location.search);
-    // WorkOS documents external_auth_id. Accept the observed internal_auth_id
-    // alias too, but always send the value to the gateway as external_auth_id.
-    const queryAuthId =
-      params.get("external_auth_id") ?? params.get("internal_auth_id");
-
-    if (queryAuthId) {
-      params.delete("external_auth_id");
-      params.delete("internal_auth_id");
-      const remainingQuery = params.toString();
-      const cleanUrl = `${window.location.pathname}${remainingQuery ? `?${remainingQuery}` : ""}`;
-      window.history.replaceState(window.history.state, "", cleanUrl);
-    }
-
-    const pendingAuthId = queryAuthId ?? workosAuthId;
-    if (!pendingAuthId) return;
-
-    const existingAccessToken = sessionStorage.getItem("access_token");
-    if (!existingAccessToken) return;
-
-    const handoffTimer = window.setTimeout(() => {
-      void continueWorkOSHandoff(pendingAuthId, existingAccessToken);
-    }, 0);
-    return () => window.clearTimeout(handoffTimer);
-  }, [continueWorkOSHandoff, workosAuthId]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -241,11 +130,6 @@ export function SignInForm() {
       }
 
       window.dispatchEvent(new Event("session-updated"));
-
-      if (workosAuthId) {
-        await continueWorkOSHandoff(workosAuthId, response.data.access_token);
-        return;
-      }
 
       router.push("/");
     } catch (err) {
@@ -361,16 +245,6 @@ export function SignInForm() {
               <AlertCircle className="size-4" />
               <AlertDescription className="text-xs leading-5">
                 {error}
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {workosHandoffMissing && !workosAuthId && (
-            <Alert className="border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300">
-              <AlertCircle className="size-4" />
-              <AlertDescription className="text-xs leading-5">
-                This WorkOS request is missing its handoff ID. Restart the
-                connection from your MCP client.
               </AlertDescription>
             </Alert>
           )}
