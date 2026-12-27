@@ -55,8 +55,6 @@ interface WorkOSCompletionResponse {
   };
 }
 
-const WORKOS_AUTH_ID_STORAGE_KEY = "nixora_workos_external_auth_id";
-
 async function completeWorkOSHandoff(
   externalAuthId: string,
   accessToken: string,
@@ -95,20 +93,23 @@ export function SignInForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [workosAuthId] = useState<string | null>(() => {
+  const [workosAuthId, setWorkosAuthId] = useState<string | null>(() => {
     if (typeof window === "undefined") return null;
     const params = new URLSearchParams(window.location.search);
     return (
       params.get("external_auth_id") ??
-      params.get("internal_auth_id") ??
-      sessionStorage.getItem(WORKOS_AUTH_ID_STORAGE_KEY)
+      params.get("internal_auth_id")
     );
   });
-  const [hasExistingSession, setHasExistingSession] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      Boolean(sessionStorage.getItem("access_token")),
-  );
+  const [workosHandoffMissing] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const params = new URLSearchParams(window.location.search);
+    return (
+      params.has("client_id") &&
+      !params.has("external_auth_id") &&
+      !params.has("internal_auth_id")
+    );
+  });
   const handoffStarted = useRef(false);
 
   const continueWorkOSHandoff = useCallback(
@@ -123,14 +124,13 @@ export function SignInForm() {
           externalAuthId,
           accessToken,
         );
-        sessionStorage.removeItem(WORKOS_AUTH_ID_STORAGE_KEY);
         window.location.assign(redirectUri);
-      } catch (err) {
-        handoffStarted.current = false;
+      } catch {
+        // WorkOS handoff IDs are single-use. Do not make a failed request
+        // retryable with the same ID; the user must start a new MCP flow.
+        setWorkosAuthId(null);
         setError(
-          err instanceof Error
-            ? err.message
-            : "Could not continue WorkOS authorization. Please try again.",
+          "Could not complete this WorkOS request. Start a new connection from your MCP client and try again.",
         );
       } finally {
         setIsSubmitting(false);
@@ -140,6 +140,8 @@ export function SignInForm() {
   );
 
   useEffect(() => {
+    // Remove values left by older builds; WorkOS handoff IDs are single-use.
+    sessionStorage.removeItem("nixora_workos_external_auth_id");
     const params = new URLSearchParams(window.location.search);
     // WorkOS documents external_auth_id. Accept the observed internal_auth_id
     // alias too, but always send the value to the gateway as external_auth_id.
@@ -147,7 +149,6 @@ export function SignInForm() {
       params.get("external_auth_id") ?? params.get("internal_auth_id");
 
     if (queryAuthId) {
-      sessionStorage.setItem(WORKOS_AUTH_ID_STORAGE_KEY, queryAuthId);
       params.delete("external_auth_id");
       params.delete("internal_auth_id");
       const remainingQuery = params.toString();
@@ -242,7 +243,6 @@ export function SignInForm() {
       window.dispatchEvent(new Event("session-updated"));
 
       if (workosAuthId) {
-        setHasExistingSession(true);
         await continueWorkOSHandoff(workosAuthId, response.data.access_token);
         return;
       }
@@ -268,15 +268,6 @@ export function SignInForm() {
     } finally {
       setIsSubmitting(false);
     }
-  }
-
-  async function retryWorkOSHandoff() {
-    const accessToken = sessionStorage.getItem("access_token");
-    if (!workosAuthId || !accessToken) {
-      setError("Please sign in again to continue this WorkOS request.");
-      return;
-    }
-    await continueWorkOSHandoff(workosAuthId, accessToken);
   }
 
   const inputClass =
@@ -374,16 +365,14 @@ export function SignInForm() {
             </Alert>
           )}
 
-          {workosAuthId && hasExistingSession && error && (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSubmitting}
-              onClick={retryWorkOSHandoff}
-              className="h-11 w-full cursor-pointer text-sm disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isSubmitting ? "Continuing to WorkOS..." : "Continue to WorkOS"}
-            </Button>
+          {workosHandoffMissing && !workosAuthId && (
+            <Alert className="border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300">
+              <AlertCircle className="size-4" />
+              <AlertDescription className="text-xs leading-5">
+                This WorkOS request is missing its handoff ID. Restart the
+                connection from your MCP client.
+              </AlertDescription>
+            </Alert>
           )}
 
           {/* Submit */}
