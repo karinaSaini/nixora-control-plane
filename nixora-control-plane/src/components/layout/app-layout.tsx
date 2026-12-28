@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppTopbar } from "@/components/layout/app-topbar";
 import ConsoleFooter from "@/components/layout/ConsoleFooter";
+import { FeedbackPrompt } from "@/components/layout/feedback-prompt";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -32,6 +33,8 @@ export function AppLayout({ children }: AppLayoutProps) {
           onMenuClick={() => setMobileOpen(true)}
           collapsed={collapsed}
         />
+
+        <FeedbackPrompt />
 
         {/* Main page content */}
         <div className="min-w-0 pb-16">{children}</div>
