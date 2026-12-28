@@ -1,6 +1,7 @@
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 
-export default function ResetPasswordPage() {
+export default async function ResetPasswordPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
+  const { token } = await searchParams;
   return (
     <section className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#F7F6FA] px-5 py-20 text-foreground sm:px-8 lg:px-10 xl:px-12 dark:bg-[#08070C]">
       {/* Subtle background depth */}
@@ -10,7 +11,7 @@ export default function ResetPasswordPage() {
       />
 
       <div className="relative z-10 mx-auto w-full max-w-140">
-        <ResetPasswordForm />
+        <ResetPasswordForm token={typeof token === "string" ? token : ""} />
       </div>
     </section>
   );

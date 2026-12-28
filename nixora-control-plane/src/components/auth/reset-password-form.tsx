@@ -14,21 +14,27 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { apiRequest, ApiError } from "@/lib/api";
 
-export function ResetPasswordForm() {
+export function ResetPasswordForm({ token }: { token: string }) {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters long.");
+    if (!token) {
+      setError("This reset link is invalid. Please request a new one.");
+      return;
+    }
+    if (password.length < 12 || password.length > 128) {
+      setError("Password must be between 12 and 128 characters long.");
       return;
     }
 
@@ -37,8 +43,17 @@ export function ResetPasswordForm() {
       return;
     }
 
-    // Password reset API will be connected here.
-    setSubmitted(true);
+    setLoading(true);
+    try {
+      await apiRequest("/v1/auth/password/reset", { method: "POST", body: JSON.stringify({ token, password }) });
+      setSubmitted(true);
+    } catch (err) {
+      setError(err instanceof ApiError && err.status === 400
+        ? "This reset link is invalid or expired. Please request a new one."
+        : "Unable to reset your password. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   const inputClass =
@@ -91,7 +106,8 @@ export function ResetPasswordForm() {
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     required
-                    minLength={8}
+                    minLength={12}
+                    maxLength={128}
                     className={inputClass}
                   />
 
@@ -112,7 +128,7 @@ export function ResetPasswordForm() {
                 </div>
 
                 <p className="text-[11px] leading-5 text-muted-foreground">
-                  Must be at least 8 characters.
+                  Must be between 12 and 128 characters.
                 </p>
               </div>
 
@@ -162,9 +178,10 @@ export function ResetPasswordForm() {
 
               <Button
                 type="submit"
+                disabled={loading}
                 className="btn-primary h-11 w-full cursor-pointer sm:h-12"
               >
-                Reset password
+                {loading ? "Resetting…" : "Reset password"}
               </Button>
             </form>
           </>

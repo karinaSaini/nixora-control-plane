@@ -8,13 +8,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { apiRequest } from "@/lib/api";
 
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
@@ -23,8 +25,15 @@ export function ForgotPasswordForm() {
       return;
     }
 
-    // Password reset API will be connected here.
-    setSubmitted(true);
+    setLoading(true);
+    try {
+      await apiRequest("/v1/auth/password/forgot", { method: "POST", body: JSON.stringify({ email: email.trim() }) });
+      setSubmitted(true);
+    } catch {
+      setError("Unable to send your request. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -85,9 +94,10 @@ export function ForgotPasswordForm() {
 
               <Button
                 type="submit"
+                disabled={loading}
                 className="btn-primary h-11 w-full cursor-pointer"
               >
-                Send reset link
+                {loading ? "Sending…" : "Send reset link"}
               </Button>
             </form>
           </>
