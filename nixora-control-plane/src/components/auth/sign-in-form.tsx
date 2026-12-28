@@ -162,7 +162,7 @@ export function SignInForm() {
       <CardContent className="p-6 sm:p-8">
         {/* Heading */}
         <div>
-          <h2 className="text-[30px] font-semibold leading-[1.2] tracking-[-0.03em] text-card-foreground sm:text-[36px]">
+          <h2 className="text-[24px] font-semibold leading-[1.25] tracking-[-0.03em] text-card-foreground sm:text-[30px]">
             Welcome back
           </h2>
 
@@ -274,7 +274,7 @@ export function SignInForm() {
         </div>
 
         {/* Create Account */}
-        <div className="mt-6 border-t border-border pt-5">
+        <div className="mt-6  pt-5">
           <p className="text-xs text-muted-foreground">
             New to Nixora?{" "}
             <Link

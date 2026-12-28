@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -6,7 +7,6 @@ import {
   useContext,
   useEffect,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
@@ -22,40 +22,12 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-let currentTheme: Theme = "dark";
-
-const listeners = new Set<() => void>();
-
-function subscribe(callback: () => void) {
-  listeners.add(callback);
-
-  return () => {
-    listeners.delete(callback);
-  };
-}
-
-function getSnapshot(): Theme {
-  return currentTheme;
-}
-
-function getServerSnapshot(): Theme {
-  return "dark";
-}
-
-function getSavedTheme(): Theme {
-  const savedTheme = localStorage.getItem("nixora-theme");
-
-  return savedTheme === "light" ||
-    savedTheme === "dark" ||
-    savedTheme === "system"
-    ? savedTheme
-    : "dark";
-}
-
 function applyTheme(theme: Theme) {
   const root = document.documentElement;
 
-  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const prefersDark = window.matchMedia(
+    "(prefers-color-scheme: dark)"
+  ).matches;
 
   const resolvedTheme =
     theme === "system" ? (prefersDark ? "dark" : "light") : theme;
@@ -65,19 +37,16 @@ function applyTheme(theme: Theme) {
   root.style.colorScheme = resolvedTheme;
 }
 
-function updateThemeStore(theme: Theme) {
-  currentTheme = theme;
-  listeners.forEach((listener) => listener());
-}
-
 export function ThemeProvider({
   children,
   initialUserName = "",
+  initialTheme = "dark",
 }: {
   children: ReactNode;
   initialUserName?: string;
+  initialTheme?: Theme;
 }) {
-  const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const [theme, setThemeState] = useState<Theme>(initialTheme);
   const [accountName, setAccountNameState] = useState(initialUserName);
 
   const setAccountName = useCallback((name: string) => {
@@ -86,25 +55,21 @@ export function ThemeProvider({
     if (name.trim()) {
       document.cookie = `nixora_user_name=${encodeURIComponent(name)}; path=/; max-age=2592000; SameSite=Lax`;
     } else {
-      document.cookie = "nixora_user_name=; path=/; max-age=0; SameSite=Lax";
+      document.cookie =
+        "nixora_user_name=; path=/; max-age=0; SameSite=Lax";
     }
   }, []);
 
   useEffect(() => {
-    const initialTheme = getSavedTheme();
-
     applyTheme(initialTheme);
-    updateThemeStore(initialTheme);
-  }, []);
-
-  useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
+  }, [initialTheme]);
 
   useEffect(() => {
     if (theme !== "system") return;
 
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const mediaQuery = window.matchMedia(
+      "(prefers-color-scheme: dark)"
+    );
 
     function handleSystemThemeChange() {
       applyTheme("system");
@@ -118,12 +83,11 @@ export function ThemeProvider({
   }, [theme]);
 
   const setTheme = useCallback((newTheme: Theme) => {
-    if (newTheme === currentTheme) return;
-
     const update = () => {
       localStorage.setItem("nixora-theme", newTheme);
+      document.cookie = `nixora-theme=${newTheme}; path=/; max-age=31536000; SameSite=Lax`;
       applyTheme(newTheme);
-      updateThemeStore(newTheme);
+      setThemeState(newTheme);
     };
 
     if (

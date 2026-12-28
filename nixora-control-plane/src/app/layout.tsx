@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import "./auth-theme.css";
-import { ThemeProvider } from "@/components/providers/theme-provider";
+import {
+  ThemeProvider,
+  type Theme,
+} from "@/components/providers/theme-provider";
 import { SessionExpiryHandler } from "@/components/auth/session-expiry-handler";
 import { Toaster } from "sonner";
 
@@ -16,6 +20,7 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
+
 export const metadata: Metadata = {
   title: "Nixora | The Control Plane for AI-Generated Software & AI Agents",
   description:
@@ -24,7 +29,16 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const cookieStore = await cookies();
+
   const savedUserName = cookieStore.get("nixora_user_name")?.value ?? "";
+  const savedTheme = cookieStore.get("nixora-theme")?.value;
+
+  const initialTheme: Theme =
+    savedTheme === "light" || savedTheme === "dark" || savedTheme === "system"
+      ? savedTheme
+      : "dark";
+
+  const initialResolvedTheme = initialTheme === "light" ? "light" : "dark";
 
   let initialUserName = "";
 
@@ -37,11 +51,41 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geist.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geist.variable} ${geistMono.variable} h-full antialiased ${initialResolvedTheme}`}
       suppressHydrationWarning
     >
+      <head>
+        <Script id="nixora-theme-init" strategy="beforeInteractive">
+          {`
+            (function () {
+              try {
+                const savedTheme = ${JSON.stringify(initialTheme)};
+                const prefersDark = window.matchMedia(
+                  "(prefers-color-scheme: dark)"
+                ).matches;
+
+                const resolvedTheme =
+                  savedTheme === "system"
+                    ? (prefersDark ? "dark" : "light")
+                    : savedTheme;
+
+                const root = document.documentElement;
+                root.classList.remove("light", "dark");
+                root.classList.add(resolvedTheme);
+                root.style.colorScheme = resolvedTheme;
+              } catch {
+                document.documentElement.classList.add("dark");
+              }
+            })();
+          `}
+        </Script>
+      </head>
+
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <ThemeProvider initialUserName={initialUserName}>
+        <ThemeProvider
+          initialUserName={initialUserName}
+          initialTheme={initialTheme}
+        >
           <SessionExpiryHandler />
           {children}
           <Toaster

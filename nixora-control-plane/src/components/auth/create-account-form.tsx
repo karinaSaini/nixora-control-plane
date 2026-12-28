@@ -101,12 +101,23 @@ export function CreateAccountForm() {
         ? {
             invitation_token: invitationToken.trim(),
           }
-        : {
-            organization: {
-              name: String(formData.get("organizationName") ?? "").trim(),
-              slug: String(formData.get("organizationSlug") ?? "").trim(),
-            },
-          }),
+        : (() => {
+            const organizationName = String(
+              formData.get("organizationName") ?? "",
+            ).trim();
+            const organizationSlug = String(
+              formData.get("organizationSlug") ?? "",
+            ).trim();
+
+            return organizationName || organizationSlug
+              ? {
+                  organization: {
+                    ...(organizationName && { name: organizationName }),
+                    ...(organizationSlug && { slug: organizationSlug }),
+                  },
+                }
+              : {};
+          })()),
 
       ...(signupPath === "referral" && referralCode
         ? {
@@ -154,9 +165,8 @@ export function CreateAccountForm() {
       setIsSubmitting(false);
     }
   }
-
   const inputClass =
-    "h-11 rounded-md border border-input bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground shadow-none transition-colors duration-150 hover:border-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20";
+    "h-11 rounded-md border border-input bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground shadow-none transition-colors duration-150 hover:border-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/20";
 
   const helperClass = "mt-1.5 text-xs leading-5 text-muted-foreground";
 
@@ -164,12 +174,12 @@ export function CreateAccountForm() {
     <Card className="w-full border border-border bg-card shadow-none">
       <CardContent className="p-6 sm:p-8">
         <div>
-          <h1 className="text-[30px] font-semibold leading-[1.2] tracking-[-0.03em] text-card-foreground sm:text-[36px]">
+          <h1 className="text-[24px] font-semibold leading-[1.25] tracking-[-0.03em] text-card-foreground sm:text-[30px]">
             Your next release starts here
           </h1>
 
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Create your account and set up your organization.
+            Create your Nixora account. You can set up your workspace later.
           </p>
         </div>
 
@@ -265,164 +275,184 @@ export function CreateAccountForm() {
             </div>
           </div>
 
-          <div className="mt-8">
-            <div className="grid grid-cols-3 rounded-lg border border-border bg-background p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setSignupPath("organization");
-                  setError("");
-                }}
-                aria-pressed={signupPath === "organization"}
-                className={`rounded-md px-1.5 py-2.5 text-xs font-medium transition-colors sm:px-2 sm:text-sm ${
-                  signupPath === "organization"
-                    ? "bg-accent text-accent-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Create organization
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSignupPath("invitation");
-                  setError("");
-                }}
-                aria-pressed={signupPath === "invitation"}
-                className={`rounded-md px-1.5 py-2.5 text-xs font-medium transition-colors sm:px-2 sm:text-sm ${
-                  signupPath === "invitation"
-                    ? "bg-accent text-accent-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Use invitation
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSignupPath("referral");
-                  setError("");
-                }}
-                aria-pressed={signupPath === "referral"}
-                className={`rounded-md px-1.5 py-2.5 text-xs font-medium transition-colors sm:px-2 sm:text-sm ${
-                  signupPath === "referral"
-                    ? "bg-accent text-accent-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Use referral
-              </button>
-            </div>
-          </div>
-
           {(signupPath === "organization" || signupPath === "referral") && (
-            <div className="mt-6 space-y-5">
-              <div className="space-y-2">
-                <Label
-                  htmlFor="organizationName"
-                  className="text-xs font-medium text-foreground"
-                >
-                  Organization name
-                </Label>
+            <details className="mt-7 rounded-lg border border-border bg-background">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
+                <div>
+                  <p className="text-sm font-medium text-foreground">
+                    Organization details
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      Optional
+                    </span>
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    You can add your workspace details now or later.
+                  </p>
+                </div>
+                <span className="text-base text-muted-foreground">+</span>
+              </summary>
 
-                <Input
-                  id="organizationName"
-                  name="organizationName"
-                  type="text"
-                  placeholder="Meridian Engineering"
-                  maxLength={160}
-                  required
-                  className={inputClass}
-                />
+              <div className="space-y-5  px-4 py-4">
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="organizationName"
+                    className="text-xs font-medium text-foreground"
+                  >
+                    Organization name
+                  </Label>
+
+                  <Input
+                    id="organizationName"
+                    name="organizationName"
+                    type="text"
+                    placeholder="Meridian Engineering"
+                    maxLength={160}
+                    className={inputClass}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="organizationSlug"
+                    className="text-xs font-medium text-foreground"
+                  >
+                    Organization slug
+                  </Label>
+
+                  <Input
+                    id="organizationSlug"
+                    name="organizationSlug"
+                    type="text"
+                    placeholder="meridian-engineering"
+                    minLength={2}
+                    maxLength={80}
+                    pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                    className={inputClass}
+                  />
+
+                  <p className={helperClass}>
+                    Lowercase letters, numbers and hyphens. Must be available.
+                  </p>
+                </div>
               </div>
+            </details>
+          )}
 
-              <div className="space-y-2">
-                <Label
-                  htmlFor="organizationSlug"
-                  className="text-xs font-medium text-foreground"
-                >
-                  Organization slug
-                </Label>
-
-                <Input
-                  id="organizationSlug"
-                  name="organizationSlug"
-                  type="text"
-                  placeholder="meridian-engineering"
-                  minLength={2}
-                  maxLength={80}
-                  pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                  required
-                  className={inputClass}
-                />
-
-                <p className={helperClass}>
-                  Lowercase letters, numbers and hyphens. Must be available.
+          <details
+            className="mt-4 rounded-lg border border-border bg-background"
+            open={signupPath !== "organization"}
+          >
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
+              <div>
+                <p className="text-sm font-medium text-foreground">
+                  Have an invitation or referral code?
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Optional. Choose how you are joining Nixora.
                 </p>
               </div>
+              <span className="text-base text-muted-foreground">+</span>
+            </summary>
+
+            <div className="space-y-4 px-4 py-4">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSignupPath("invitation");
+                    setError("");
+                  }}
+                  aria-pressed={signupPath === "invitation"}
+                  className="rounded-md border border-border bg-background px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  I have an invitation
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSignupPath("referral");
+                    setError("");
+                  }}
+                  aria-pressed={signupPath === "referral"}
+                  className="rounded-md border border-border bg-background px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  I have a referral code
+                </button>
+              </div>
+
+              {signupPath === "invitation" && (
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="invitationToken"
+                    className="text-xs font-medium text-foreground"
+                  >
+                    Invitation token
+                  </Label>
+
+                  <Input
+                    id="invitationToken"
+                    name="invitationToken"
+                    type="password"
+                    placeholder="Enter your invitation token"
+                    value={invitationToken}
+                    onChange={(event) => setInvitationToken(event.target.value)}
+                    readOnly={hasInvitationTokenFromUrl}
+                    required
+                    className={inputClass}
+                  />
+
+                  <p className={helperClass}>
+                    Provided by your inviter. Never included in support details.
+                  </p>
+                </div>
+              )}
+
+              {signupPath === "referral" && (
+                <ReferralSignup
+                  initialReferralCode={referralCodeFromUrl}
+                  isReferralLinkInvalid={false}
+                />
+              )}
+
+              {signupPath !== "organization" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSignupPath("organization");
+                    setError("");
+                  }}
+                  className="text-xs text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+                >
+                  Continue without an invitation or referral
+                </button>
+              )}
             </div>
-          )}
-
-          {signupPath === "invitation" && (
-            <div className="mt-6 space-y-2">
-              <Label
-                htmlFor="invitationToken"
-                className="text-xs font-medium text-foreground"
-              >
-                Invitation token
-              </Label>
-
-              <Input
-                id="invitationToken"
-                name="invitationToken"
-                type="password"
-                placeholder="Enter your invitation token"
-                value={invitationToken}
-                onChange={(event) => setInvitationToken(event.target.value)}
-                readOnly={hasInvitationTokenFromUrl}
-                required
-                className={inputClass}
-              />
-
-              <p className={helperClass}>
-                Provided by your inviter. Never included in support details.
-              </p>
-            </div>
-          )}
-
-          {signupPath === "referral" && (
-            <ReferralSignup
-              initialReferralCode={referralCodeFromUrl}
-              isReferralLinkInvalid={false}
-            />
-          )}
+          </details>
 
           <label className="mt-6 flex cursor-pointer items-start gap-2.5 text-xs leading-5 text-foreground">
             <input
               type="checkbox"
               name="terms"
               required
-              className="mt-0.5 size-4 shrink-0 accent-[#A78BFA]"
+              className="mt-0.5 size-4 shrink-0 accent-[#B4A0FF] cursor-pointer"
             />
 
-            <span>
+            <span className="text-xs leading-5 text-foreground/90">
               I agree to the{" "}
               <Link
                 href="/terms"
-                className="text-[#7D57EF] transition-colors hover:opacity-75 dark:text-[#B4A0FF]"
+                className="font-medium text-foreground transition-colors duration-200 hover:text-[#B4A0FF] "
               >
                 Terms of Service
               </Link>{" "}
               and{" "}
               <Link
                 href="/privacy"
-                className="text-[#7D57EF] transition-colors hover:opacity-75 dark:text-[#B4A0FF]"
+                className="font-medium text-foreground transition-colors duration-200 hover:text-[#B4A0FF]"
               >
                 Privacy Policy
               </Link>
-              .
             </span>
           </label>
 
@@ -455,7 +485,7 @@ export function CreateAccountForm() {
             </p>
           )}
 
-          <div className="mt-6 border-t border-border pt-5">
+          <div className="mt-6  pt-5">
             <p className="text-xs text-muted-foreground">
               Already registered?{" "}
               <Link
