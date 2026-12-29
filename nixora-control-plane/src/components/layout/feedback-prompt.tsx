@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, MessageSquareHeart, Sparkles } from "lucide-react";
+import Image from "next/image";
+import { ArrowLeft, ArrowRight, MessageSquareHeart } from "lucide-react";
 import { apiRequest, ApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -69,10 +70,10 @@ export function FeedbackPrompt() {
     </div>
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto p-0 sm:max-w-xl">
-        <div className="rounded-t-xl bg-gradient-to-br from-violet-600 via-violet-700 to-fuchsia-800 px-6 py-7 text-white sm:px-8">
-          <div className="mb-5 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-violet-100"><Sparkles size={16} /> Nixora feedback</div>
+        <div className="rounded-t-xl px-6 py-7 text-white sm:px-8" style={{ backgroundImage: "radial-gradient(110% 135% at 0% 0%, rgba(196, 181, 253, 0.72) 0%, rgba(167, 139, 250, 0.34) 42%, transparent 76%), linear-gradient(120deg, #6d28d9 0%, #5b21b6 52%, #3b0764 100%)" }}>
+          <div className="mb-5 inline-flex items-center gap-2 rounded-lg border border-white/20 bg-[#241044]/55 px-2.5 py-1.5 text-xs font-semibold uppercase tracking-widest text-white shadow-sm"><Image src="/nixora-icon.svg" alt="" aria-hidden="true" width={20} height={20} className="rounded-full" /> Nixora feedback</div>
           <DialogTitle className="pr-8 text-2xl font-semibold leading-tight">Tell us about your experience.</DialogTitle>
-          <DialogDescription className="mt-2 text-violet-100">Answer 11 questions about your deployment and what you need next.</DialogDescription>
+          <DialogDescription className="mt-2 text-white/75">Answer 11 questions about your deployment and what you need next.</DialogDescription>
           <div className="mt-6 flex items-center justify-between text-xs font-medium"><span>Question {step + 1} of {questions.length}</span><span>{Math.round(((step + 1) / questions.length) * 100)}%</span></div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/25"><div className="h-full rounded-full bg-white transition-all" style={{ width: `${((step + 1) / questions.length) * 100}%` }} /></div>
         </div>
