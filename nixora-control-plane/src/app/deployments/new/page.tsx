@@ -33,6 +33,7 @@ import {
 import { DeploymentOptions } from "@/components/deployments/deployment-options";
 import { apiRequest } from "@/lib/api";
 import { fetchAllApiWorkloads, type ApiWorkload } from "@/lib/api/workloads";
+import { useDeploymentLimits } from "@/hooks/use-deployment-limits";
 
 type ApiSourceBundle = {
   id: string;
@@ -96,6 +97,7 @@ function formatLabel(value: string | null | undefined) {
 function NewDeploymentContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { loading: deploymentLimitLoading, blocked: deploymentLimitBlocked, reason: deploymentLimitReason } = useDeploymentLimits();
 
   const selectedWorkloadId = searchParams.get("workload_id") ?? "";
   const initialBundleId = searchParams.get("source_bundle_id") ?? "";
@@ -522,6 +524,28 @@ function NewDeploymentContent() {
   };
 
   const showPageError = workloadError || sourceError;
+
+  useEffect(() => {
+    if (!deploymentLimitLoading && deploymentLimitBlocked) {
+      router.replace(`/deployments?limit=${encodeURIComponent(deploymentLimitReason ?? "Deployment limit reached.")}`);
+    }
+  }, [deploymentLimitBlocked, deploymentLimitLoading, router]);
+
+  if (deploymentLimitLoading || deploymentLimitBlocked) {
+    return (
+      <AppLayout>
+        <section className="flex min-h-[calc(100dvh-64px)] items-center justify-center px-4 py-8">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-card px-6 py-8 text-center shadow-sm">
+            <div className="mx-auto mb-4 size-9 animate-spin rounded-full border-2 border-primary/20 border-t-primary" aria-hidden="true" />
+            <p className="font-medium">{deploymentLimitLoading ? "Checking deployment availability" : "Deployment limit reached"}</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {deploymentLimitLoading ? "Taking you back to deployments…" : deploymentLimitReason}
+            </p>
+          </div>
+        </section>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>
