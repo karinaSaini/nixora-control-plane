@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { useSidebarState } from "@/components/layout/sidebar-state-provider";
 
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppTopbar } from "@/components/layout/app-topbar";
-import ConsoleFooter from "@/components/layout/ConsoleFooter";
+
 import { FeedbackPrompt } from "@/components/layout/feedback-prompt";
 import { OnboardingProvider } from "@/components/onboarding/onboarding-provider";
 import { TourOverlay } from "@/components/onboarding/tour-overlay";
@@ -15,7 +16,7 @@ interface AppLayoutProps {
 
 export function AppLayout({ children }: AppLayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const { collapsed, setCollapsed } = useSidebarState();
 
   return (
     <OnboardingProvider>
@@ -40,16 +41,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           <FeedbackPrompt />
 
           {/* Main page content */}
-          <div className="min-w-0 pb-16">{children}</div>
-
-          {/* Fixed global footer */}
-          <div
-            className={`fixed bottom-0 left-0 right-0 z-30 h-14 border-t border-border bg-sidebar px-5 sm:px-6 lg:px-8 transition-[left] duration-300 ease-in-out ${
-              collapsed ? "md:left-19" : "md:left-64"
-            }`}
-          >
-            <ConsoleFooter />
-          </div>
+          <div className="min-w-0">{children}</div>
         </div>
       </main>
 

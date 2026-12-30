@@ -10,6 +10,7 @@ import {
 } from "@/components/providers/theme-provider";
 import { SessionExpiryHandler } from "@/components/auth/session-expiry-handler";
 import { Toaster } from "sonner";
+import { SidebarStateProvider } from "@/components/layout/sidebar-state-provider";
 
 const geist = Geist({
   variable: "--font-geist-sans",
@@ -86,27 +87,29 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           initialUserName={initialUserName}
           initialTheme={initialTheme}
         >
-          <SessionExpiryHandler />
-          {children}
-          <Toaster
-            position="top-right"
-            duration={6000}
-            closeButton
-            richColors={false}
-            theme="system"
-            toastOptions={{
-              classNames: {
-                toast:
-                  "!w-[calc(100vw-32px)] sm:!w-[380px] !rounded-xl !border !border-[#303036] !bg-[#141414] !text-white !shadow-xl !shadow-black/10 !px-4 !py-3",
-                title: "!block !text-sm !font-semibold !text-white",
-                description: "!block !text-xs !leading-5 !text-[#a1a1aa]",
-                closeButton:
-                  "!border-[#303036] !bg-[#1b1b20] !text-[#a1a1aa] hover:!text-white",
-                success: "!border-[#303036] !bg-[#141414]",
-                icon: "!text-[#45d483]",
-              },
-            }}
-          />
+          <SidebarStateProvider>
+            <SessionExpiryHandler />
+            {children}
+            <Toaster
+              position="top-right"
+              duration={6000}
+              closeButton
+              richColors={false}
+              theme="system"
+              toastOptions={{
+                classNames: {
+                  toast:
+                    "!w-[calc(100vw-32px)] sm:!w-[380px] !rounded-xl !border !border-[#303036] !bg-[#141414] !text-white !shadow-xl !shadow-black/10 !px-4 !py-3",
+                  title: "!block !text-sm !font-semibold !text-white",
+                  description: "!block !text-xs !leading-5 !text-[#a1a1aa]",
+                  closeButton:
+                    "!border-[#303036] !bg-[#1b1b20] !text-[#a1a1aa] hover:!text-white",
+                  success: "!border-[#303036] !bg-[#141414]",
+                  icon: "!text-[#45d483]",
+                },
+              }}
+            />
+          </SidebarStateProvider>
         </ThemeProvider>
       </body>
     </html>
