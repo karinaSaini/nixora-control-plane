@@ -21,7 +21,7 @@ export function OrganizationHeader({
   ] as const;
 
   return (
-    <div className=" border-border">
+    <div data-onboarding="organization-header" className="border-border">
       <div className="mb-6">
         <h1 className="app-page-heading text-2xl font-semibold tracking-tight sm:text-3xl">
           {title}

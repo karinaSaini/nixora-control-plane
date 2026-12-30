@@ -6,9 +6,21 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "@/components/providers/theme-provider";
 import { apiRequest } from "@/lib/api";
 
-import { CircleHelp, CheckCircle2, Building2, Menu } from "lucide-react";
-
+import {
+  CircleHelp,
+  Building2,
+  Menu,
+  ChevronDown,
+  Compass,
+} from "lucide-react";
 import { ProfileMenu } from "@/components/layout/profile-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useOnboarding } from "@/components/onboarding/onboarding-provider";
 
 interface MeResponse {
   data: {
@@ -41,6 +53,7 @@ export function AppTopbar({
 }) {
   const router = useRouter();
   const { theme, accountName, setAccountName } = useTheme();
+  const { replayTour } = useOnboarding();
 
   const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("dark");
   const [organization, setOrganization] = useState("Loading organization...");
@@ -146,6 +159,44 @@ export function AppTopbar({
           priority
           className="size-9 shrink-0 object-contain"
         />
+
+        <DropdownMenu>
+          <DropdownMenuTrigger className="flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-foreground transition-colors hover:bg-accent">
+            <CircleHelp size={18} strokeWidth={1.8} />
+            <span>Help</span>
+            <ChevronDown size={13} className="text-muted-foreground" />
+          </DropdownMenuTrigger>
+
+          <DropdownMenuContent
+            align="start"
+            sideOffset={8}
+            className="w-64 rounded-xl border border-border bg-popover p-2 shadow-xl"
+          >
+            <div className="px-3 py-3">
+              <p className="text-sm font-semibold text-foreground">
+                How can we help?
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Explore Nixora and learn how to use this page.
+              </p>
+            </div>
+
+            <div className="my-1 h-px bg-border" />
+
+            <DropdownMenuItem
+              onClick={replayTour}
+              className="cursor-pointer gap-3 rounded-lg px-3 py-3"
+            >
+              <Compass size={18} className="shrink-0 text-[#B4A0FF]" />
+              <div className="flex flex-col gap-0.5">
+                <span className="text-sm font-medium">Take a product tour</span>
+                <span className="text-xs text-muted-foreground">
+                  Explore this page step by step.
+                </span>
+              </div>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {/* Mobile Profile */}
@@ -189,38 +240,44 @@ export function AppTopbar({
 
       {/* Desktop Right Section */}
       <div className="hidden shrink-0 items-center gap-5 md:flex lg:gap-6">
-        {/* Environment */}
-        <div className="hidden items-center gap-2 sm:flex">
-          <span className="size-2 rounded-full bg-[#7D57EF]" />
-
-          <span className="text-[13px] font-medium text-muted-foreground">
-            Production
-          </span>
-        </div>
-
-        {/* System Status */}
-        <div className="hidden items-center gap-2 lg:flex">
-          <CheckCircle2
-            size={16}
-            strokeWidth={1.9}
-            className="text-emerald-500"
-          />
-
-          <span className="text-[13px] font-medium text-muted-foreground">
-            Operational
-          </span>
-        </div>
-
         {/* Help */}
-        <button
-          type="button"
-          aria-label="Help"
-          title="Help"
-          className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors duration-200 hover:bg-accent hover:text-foreground"
-        >
-          <CircleHelp size={19} strokeWidth={1.8} />
-        </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger className="flex h-10 min-w-[132px] cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent">
+            <CircleHelp size={17} strokeWidth={1.8} />
+            <span>Help & Guide</span>
+            <ChevronDown size={12} className="text-muted-foreground" />
+          </DropdownMenuTrigger>
 
+          <DropdownMenuContent
+            align="end"
+            sideOffset={10}
+            className="w-64 rounded-xl border border-border bg-popover p-2 shadow-xl"
+          >
+            <div className="px-3 py-3">
+              <p className="text-sm font-semibold text-foreground">
+                How can we help?
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Explore Nixora and learn how to use this page.
+              </p>
+            </div>
+
+            <div className="my-1 h-px bg-border" />
+
+            <DropdownMenuItem
+              onClick={replayTour}
+              className="cursor-pointer gap-3 rounded-lg px-3 py-3"
+            >
+              <Compass size={18} className="shrink-0 text-[#B4A0FF]" />
+              <div className="flex flex-col gap-0.5">
+                <span className="text-sm font-medium">Take a product tour</span>
+                <span className="text-xs text-muted-foreground">
+                  Explore this page step by step.
+                </span>
+              </div>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         {/* Profile */}
         <ProfileMenu
           onPreferences={handlePreferences}

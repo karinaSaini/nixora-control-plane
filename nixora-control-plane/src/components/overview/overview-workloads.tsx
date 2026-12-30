@@ -26,7 +26,10 @@ export function OverviewWorkloads() {
   const { workloads, loading, error, retry } = useOverviewDeployments();
 
   return (
-    <Card className="gap-0 overflow-hidden rounded-card bg-card py-0 shadow-none">
+    <Card
+      data-onboarding="overview-workloads"
+      className="gap-0 overflow-hidden rounded-card bg-card py-0 shadow-none"
+    >
       <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
         <h2 className="text-sm font-medium text-card-foreground">Workloads</h2>
 

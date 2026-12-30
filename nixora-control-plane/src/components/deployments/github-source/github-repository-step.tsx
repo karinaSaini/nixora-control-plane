@@ -80,7 +80,10 @@ export function GitHubRepositoryStep({
 
   return (
     <div className="w-full min-w-0">
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div
+        data-onboarding="github-repositories-card"
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
         <div className="px-4 py-4 sm:px-5">
           <h2 className="text-sm font-semibold text-card-foreground">
             Repository
@@ -169,132 +172,140 @@ export function GitHubRepositoryStep({
           </div>
         ) : (
           <>
-            <div className="border-b border-border p-4 sm:p-5">
-              <label
-                htmlFor="repository-search"
-                className="mb-2 block text-xs font-medium text-card-foreground"
+            <div data-onboarding="github-repositories-selection">
+              <div
+                data-onboarding="github-repositories-search"
+                className="border-b border-border p-4 sm:p-5"
               >
-                Search repositories
-              </label>
+                <label
+                  htmlFor="repository-search"
+                  className="mb-2 block text-xs font-medium text-card-foreground"
+                >
+                  Search repositories
+                </label>
 
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
 
-                <input
-                  id="repository-search"
-                  type="text"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search repositories..."
-                  className="h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 text-[13px] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20"
-                />
+                  <input
+                    id="repository-search"
+                    type="text"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search repositories..."
+                    className="h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 text-[13px] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20"
+                  />
+                </div>
               </div>
-            </div>
 
-            {filteredRepositories.length > 0 ? (
-              <div className="divide-y divide-border">
-                {filteredRepositories.map((repository) => {
-                  const selected = selectedRepositoryId === repository.id;
-                  const inaccessible = repository.accessible === false;
+              {filteredRepositories.length > 0 ? (
+                <div
+                  data-onboarding="github-repositories-list"
+                  className="divide-y divide-border"
+                >
+                  {filteredRepositories.map((repository) => {
+                    const selected = selectedRepositoryId === repository.id;
+                    const inaccessible = repository.accessible === false;
 
-                  return (
-                    <button
-                      key={repository.id}
-                      type="button"
-                      disabled={inaccessible}
-                      aria-pressed={selected}
-                      onClick={() => onSelectRepository(repository)}
-                      className={`flex w-full min-w-0 cursor-pointer items-center gap-3 px-4 py-4 text-left transition-colors sm:px-5 ${
-                        selected ? "bg-muted/70" : "hover:bg-muted/40"
-                      } ${inaccessible ? "cursor-not-allowed opacity-50" : ""}`}
-                    >
-                      <span
-                        className={`flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                          selected
-                            ? "border-foreground bg-foreground text-background"
-                            : "border-muted-foreground/50 bg-background"
-                        }`}
+                    return (
+                      <button
+                        key={repository.id}
+                        type="button"
+                        disabled={inaccessible}
+                        aria-pressed={selected}
+                        onClick={() => onSelectRepository(repository)}
+                        className={`flex w-full min-w-0 cursor-pointer items-center gap-3 px-4 py-4 text-left transition-colors sm:px-5 ${
+                          selected ? "bg-muted/70" : "hover:bg-muted/40"
+                        } ${inaccessible ? "cursor-not-allowed opacity-50" : ""}`}
                       >
-                        {selected && <Check className="size-2.5" />}
-                      </span>
-
-                      <GitHubIcon className="size-4 shrink-0 text-muted-foreground" />
-
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {repository.fullName.split("/")[0]} /
+                        <span
+                          className={`flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                            selected
+                              ? "border-foreground bg-foreground text-background"
+                              : "border-muted-foreground/50 bg-background"
+                          }`}
+                        >
+                          {selected && <Check className="size-2.5" />}
                         </span>
 
-                        <span className="mt-0.5 block wrap-break-word text-[13px] font-medium text-card-foreground">
-                          {repository.fullName.split("/").slice(1).join("/")}
-                        </span>
+                        <GitHubIcon className="size-4 shrink-0 text-muted-foreground" />
 
-                        {inaccessible && (
-                          <span className="mt-1 block text-[11px] leading-relaxed text-red-400">
-                            No longer accessible — choose another repository.
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {repository.fullName.split("/")[0]} /
                           </span>
-                        )}
-                      </span>
 
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-background px-2 py-1 text-[10px] font-medium text-muted-foreground">
-                        {repository.private ? (
-                          <>
-                            <Lock className="size-3" />
-                            <span>Private</span>
-                          </>
-                        ) : (
-                          <>
-                            <Globe className="size-3" />
-                            <span>Public</span>
-                          </>
-                        )}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : repositories.length === 0 ? (
-              <div className="px-4 py-10 text-center sm:px-5">
-                <AlertCircle className="mx-auto mb-3 size-5 text-muted-foreground" />
+                          <span className="mt-0.5 block wrap-break-word text-[13px] font-medium text-card-foreground">
+                            {repository.fullName.split("/").slice(1).join("/")}
+                          </span>
 
-                <p className="text-[13px] font-medium text-card-foreground">
-                  No repositories available
-                </p>
+                          {inaccessible && (
+                            <span className="mt-1 block text-[11px] leading-relaxed text-red-400">
+                              No longer accessible — choose another repository.
+                            </span>
+                          )}
+                        </span>
 
-                <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
-                  The installation doesn&apos;t include any repositories. Change
-                  access on GitHub, then refresh.
-                </p>
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-background px-2 py-1 text-[10px] font-medium text-muted-foreground">
+                          {repository.private ? (
+                            <>
+                              <Lock className="size-3" />
+                              <span>Private</span>
+                            </>
+                          ) : (
+                            <>
+                              <Globe className="size-3" />
+                              <span>Public</span>
+                            </>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : repositories.length === 0 ? (
+                <div className="px-4 py-10 text-center sm:px-5">
+                  <AlertCircle className="mx-auto mb-3 size-5 text-muted-foreground" />
 
-                <button
-                  type="button"
-                  onClick={onRetry}
-                  className="btn-surface mt-4 inline-flex h-9 cursor-pointer items-center justify-center px-4 text-xs"
-                >
-                  Refresh
-                </button>
-              </div>
-            ) : (
-              <div className="px-4 py-10 text-center sm:px-5">
-                <Search className="mx-auto mb-3 size-5 text-muted-foreground" />
+                  <p className="text-[13px] font-medium text-card-foreground">
+                    No repositories available
+                  </p>
 
-                <p className="text-[13px] font-medium text-card-foreground">
-                  No repositories match &ldquo;{search}&rdquo;
-                </p>
+                  <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
+                    The installation doesn&apos;t include any repositories.
+                    Change access on GitHub, then refresh.
+                  </p>
 
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Check the name or clear the search.
-                </p>
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    className="btn-surface mt-4 inline-flex h-9 cursor-pointer items-center justify-center px-4 text-xs"
+                  >
+                    Refresh
+                  </button>
+                </div>
+              ) : (
+                <div className="px-4 py-10 text-center sm:px-5">
+                  <Search className="mx-auto mb-3 size-5 text-muted-foreground" />
 
-                <button
-                  type="button"
-                  onClick={() => setSearch("")}
-                  className="btn-surface mt-4 inline-flex h-9 cursor-pointer items-center justify-center px-4 text-xs"
-                >
-                  Clear search
-                </button>
-              </div>
-            )}
+                  <p className="text-[13px] font-medium text-card-foreground">
+                    No repositories match &ldquo;{search}&rdquo;
+                  </p>
+
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Check the name or clear the search.
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    className="btn-surface mt-4 inline-flex h-9 cursor-pointer items-center justify-center px-4 text-xs"
+                  >
+                    Clear search
+                  </button>
+                </div>
+              )}
+            </div>
 
             {unavailableRepository && (
               <div className="border-t border-border bg-muted/20 px-4 py-3 sm:px-5">
@@ -317,7 +328,10 @@ export function GitHubRepositoryStep({
         )}
       </div>
 
-      <div className="mt-4 flex flex-row items-center justify-end gap-3 sm:mt-5">
+      <div
+        data-onboarding="github-repository-navigation"
+        className="mt-4 flex flex-row items-center justify-end gap-3 sm:mt-5"
+      >
         <button
           type="button"
           onClick={onBackToDeployment}

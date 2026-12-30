@@ -59,6 +59,7 @@ const summaryItems: SummaryItem[] = [
 export function ApprovalsSummary({ counts }: ApprovalsSummaryProps) {
   return (
     <section
+      data-onboarding="approvals-summary"
       aria-label="Approval summary"
       className="mb-6 grid w-full grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:mb-7 xl:grid-cols-4"
     >

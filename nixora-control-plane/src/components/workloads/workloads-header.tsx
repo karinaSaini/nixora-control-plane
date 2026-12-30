@@ -27,6 +27,7 @@ export function WorkloadsHeader({
 
       {showCreateButton && (
         <Button
+          data-onboarding="workloads-create"
           type="button"
           onClick={() => router.push("/workloads/create")}
           className="btn-primary flex h-11 w-full cursor-pointer items-center justify-center gap-2 px-4 py-2 sm:w-auto"

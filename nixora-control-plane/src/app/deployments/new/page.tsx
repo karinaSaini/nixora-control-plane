@@ -551,7 +551,7 @@ function NewDeploymentContent() {
     <AppLayout>
       <section className="mx-auto flex min-h-[calc(100dvh-64px)] w-full max-w-[1600px] flex-col px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <div className="w-full">
-          <header className="mb-6">
+          <header className="mb-6" data-onboarding="new-deployment-header">
             <h1 className="app-page-heading text-2xl font-semibold tracking-tight sm:text-[28px]">
               New deployment
             </h1>
@@ -564,13 +564,15 @@ function NewDeploymentContent() {
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_350px] lg:gap-5">
             <div className="min-w-0 space-y-4 sm:space-y-5">
               {!selectedWorkloadId ? (
-                <WorkloadSelector
-                  workloads={availableWorkloads}
-                  loading={workloadsLoading}
-                  error={workloadsError}
-                  onSelect={handleWorkloadSelect}
-                  onCreateWorkload={() => router.push("/workloads/create")}
-                />
+                <div data-onboarding="new-deployment-workload-selector">
+                  <WorkloadSelector
+                    workloads={availableWorkloads}
+                    loading={workloadsLoading}
+                    error={workloadsError}
+                    onSelect={handleWorkloadSelect}
+                    onCreateWorkload={() => router.push("/workloads/create")}
+                  />
+                </div>
               ) : workloadLoading ? (
                 <div className="space-y-4 sm:space-y-5">
                   {/* Workload details skeleton */}
@@ -621,20 +623,27 @@ function NewDeploymentContent() {
                 </div>
               ) : workload ? (
                 <>
-                  <DeploymentWorkload workload={workload} />
+                  <div data-onboarding="new-deployment-workload">
+                    <DeploymentWorkload workload={workload} />
+                  </div>
 
-                  <DeploymentSource
-                    sourceType={sourceType}
-                    onSourceTypeChange={handleSourceTypeChange}
-                    bundle={bundle}
-                    githubConnected={githubConnected}
-                    githubSource={githubSource}
-                    onConnectGitHub={openGitHubWizard}
-                    onChangeCommit={openGitHubWizard}
-                  />
+                  <div data-onboarding="new-deployment-source">
+                    <DeploymentSource
+                      sourceType={sourceType}
+                      onSourceTypeChange={handleSourceTypeChange}
+                      bundle={bundle}
+                      githubConnected={githubConnected}
+                      githubSource={githubSource}
+                      onConnectGitHub={openGitHubWizard}
+                      onChangeCommit={openGitHubWizard}
+                    />
+                  </div>
 
                   {sourceType === "bundle" && (
-                    <Card className={cardClass}>
+                    <Card
+                      className={cardClass}
+                      data-onboarding="new-deployment-bundle"
+                    >
                       <CardContent className="space-y-4 p-4 sm:p-5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="space-y-1">
@@ -797,16 +806,21 @@ function NewDeploymentContent() {
                     </Card>
                   )}
 
-                  <DeploymentOptions
-                    target={target}
-                    onTargetChange={setTarget}
-                    framework={framework}
-                    onFrameworkChange={setFramework}
-                    outputDirectory={outputDirectory}
-                    onOutputDirectoryChange={setOutputDirectory}
-                  />
+                  <div data-onboarding="new-deployment-options">
+                    <DeploymentOptions
+                      target={target}
+                      onTargetChange={setTarget}
+                      framework={framework}
+                      onFrameworkChange={setFramework}
+                      outputDirectory={outputDirectory}
+                      onOutputDirectoryChange={setOutputDirectory}
+                    />
+                  </div>
                   {requiresProductionApproval && (
-                    <Card className="rounded-xl border border-[#F5A524]/20 bg-[#FFF6E5] text-[#9A5B00] shadow-none dark:border-[#F5A524]/20 dark:bg-[#1F1607] dark:text-[#F5A524]">
+                    <Card
+                      data-onboarding="new-deployment-approval"
+                      className="rounded-xl border border-[#F5A524]/20 bg-[#FFF6E5] text-[#9A5B00] shadow-none dark:border-[#F5A524]/20 dark:bg-[#1F1607] dark:text-[#F5A524]"
+                    >
                       <CardContent className="p-4">
                         <div className="flex items-start gap-3">
                           <Clock3 className="mt-0.5 size-4 shrink-0 text-[#9A5B00] dark:text-[#F5A524]" />
@@ -824,7 +838,10 @@ function NewDeploymentContent() {
                     </Card>
                   )}
 
-                  <div className="flex flex-wrap items-center gap-5 pt-0.5">
+                  <div
+                    data-onboarding="new-deployment-actions"
+                    className="flex flex-wrap items-center gap-5 pt-0.5"
+                  >
                     <button
                       type="button"
                       disabled={!sourceReady || bundleLoading}
@@ -877,7 +894,10 @@ function NewDeploymentContent() {
               )}
             </div>
 
-            <Card className={`${cardClass} lg:sticky lg:top-6`}>
+            <Card
+              data-onboarding="new-deployment-summary"
+              className={`${cardClass} lg:sticky lg:top-6`}
+            >
               <CardContent className="p-4 sm:p-5">
                 <h2 className="text-[15px] font-semibold text-card-foreground">
                   Deployment request

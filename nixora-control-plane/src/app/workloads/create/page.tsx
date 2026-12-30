@@ -162,7 +162,7 @@ export default function CreateWorkloadPage() {
     <AppLayout>
       <div className="mx-auto flex min-h-[calc(100dvh-64px)] w-full max-w-330 flex-col px-4 py-5 sm:px-6 sm:py-7 xl:px-8">
         {/* Page heading */}
-        <div className="mb-6">
+        <div data-onboarding="create-workload-heading" className="mb-6">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">
             Create workload
           </h1>
@@ -175,12 +175,15 @@ export default function CreateWorkloadPage() {
         {/* Main content */}
         <div className="grid flex-1 grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.78fr)]">
           {/* Form card */}
-          <Card className="min-w-0 rounded-xl border-border bg-card p-0 shadow-none">
+          <Card
+            data-onboarding="create-workload-form"
+            className="min-w-0 rounded-xl border-border bg-card p-0 shadow-none"
+          >
             <CardContent className="px-5 py-5 sm:px-6">
               <form onSubmit={handleSubmit}>
                 <div className="space-y-4">
                   {/* Name */}
-                  <div>
+                  <div data-onboarding="create-workload-name">
                     <label htmlFor="workload-name" className={labelClass}>
                       Name
                     </label>
@@ -221,7 +224,7 @@ export default function CreateWorkloadPage() {
                   </div>
 
                   {/* Environment */}
-                  <div>
+                  <div data-onboarding="create-workload-environment">
                     <label htmlFor="environment" className={labelClass}>
                       Environment
                     </label>
@@ -243,7 +246,7 @@ export default function CreateWorkloadPage() {
                   </div>
 
                   {/* Provider */}
-                  <div>
+                  <div data-onboarding="create-workload-provider">
                     <label htmlFor="provider" className={labelClass}>
                       Provider
                     </label>
@@ -268,7 +271,7 @@ export default function CreateWorkloadPage() {
                   </div>
 
                   {/* Runtime target */}
-                  <div>
+                  <div data-onboarding="create-workload-runtime">
                     <label className={labelClass}>Runtime target</label>
 
                     <div
@@ -317,6 +320,7 @@ export default function CreateWorkloadPage() {
                   {/* Metadata */}
                   <div>
                     <button
+                      data-onboarding="create-workload-metadata"
                       type="button"
                       onClick={() => setShowMetadata((prev) => !prev)}
                       aria-expanded={showMetadata}
@@ -398,7 +402,10 @@ export default function CreateWorkloadPage() {
                 )}
 
                 {/* Actions */}
-                <div className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-center">
+                <div
+                  data-onboarding="create-workload-actions"
+                  className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-center"
+                >
                   <button
                     type="submit"
                     disabled={loading}
@@ -449,6 +456,7 @@ export default function CreateWorkloadPage() {
 
           {/* Next steps card */}
           <Card
+            data-onboarding="create-workload-next-steps"
             className="
             min-w-0 rounded-xl border-border bg-card
             p-0 shadow-none lg:sticky lg:top-6

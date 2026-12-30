@@ -36,6 +36,7 @@ export function SidebarNavItem({
   const link = (
     <Link
       href={href}
+      data-onboarding={href === "/workloads" ? "sidebar-workloads" : undefined}
       onClick={onNavigate}
       aria-current={isActive ? "page" : undefined}
       className={`

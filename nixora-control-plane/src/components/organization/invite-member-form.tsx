@@ -86,7 +86,10 @@ export function InviteMemberForm() {
   }
 
   return (
-    <Card className="h-full overflow-hidden rounded-xl border-border bg-card shadow-none">
+    <Card
+      data-onboarding="organization-invite"
+      className="h-full overflow-hidden rounded-xl border-border bg-card shadow-none"
+    >
       <CardContent className="space-y-5 p-5 sm:p-6">
         {/* Header */}
         <div className="flex min-h-10 items-center gap-3.5">

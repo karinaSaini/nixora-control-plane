@@ -10,7 +10,7 @@ export function DeploymentsHeader() {
   const { loading, blocked, reason } = useDeploymentLimits();
 
   return (
-    <header className="mb-5">
+    <header data-onboarding="deployments-header" className="mb-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="app-page-heading text-2xl font-semibold tracking-tight">

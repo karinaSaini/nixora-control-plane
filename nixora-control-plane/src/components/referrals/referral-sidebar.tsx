@@ -43,7 +43,10 @@ export function ReferralSidebar({
 
   return (
     <div className="flex min-w-0 w-full flex-col gap-4">
-      <Card className="min-w-0 gap-0 bg-card">
+      <Card
+        data-onboarding="referral-code-card"
+        className="min-w-0 gap-0 bg-card"
+      >
         <CardHeader className="px-4 pt-5 pb-3 sm:px-5">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
             <Gift size={17} className="shrink-0 text-foreground" />
@@ -99,7 +102,10 @@ export function ReferralSidebar({
         </CardContent>
       </Card>
 
-      <Card className="min-w-0 gap-0 bg-card">
+      <Card
+        data-onboarding="referral-how-it-works"
+        className="min-w-0 gap-0 bg-card"
+      >
         <CardHeader className="px-4 pt-5 pb-3 sm:px-5">
           <CardTitle className="text-sm font-semibold">
             How referrals work

@@ -78,7 +78,10 @@ export function PreflightReport({ report }: Props) {
       }`}
     >
       {/* Summary */}
-      <Card className="min-w-0 gap-0 border-border bg-card py-0 shadow-none">
+      <Card
+        data-onboarding="preflight-summary"
+        className="min-w-0 gap-0 border-border bg-card py-0 shadow-none"
+      >
         <CardContent className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-4 px-4 py-4 sm:gap-x-10 sm:px-5 sm:py-5">
           {isRunning ? (
             <div className="flex w-full flex-wrap items-center gap-x-8 gap-y-4">
@@ -119,7 +122,10 @@ export function PreflightReport({ report }: Props) {
       </Card>
 
       {/* Detected */}
-      <Card className="min-w-0 gap-0 border-border bg-card py-0 shadow-none">
+      <Card
+        data-onboarding="preflight-detected"
+        className="min-w-0 gap-0 border-border bg-card py-0 shadow-none"
+      >
         <CardHeader className="px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
           <CardTitle className="text-[13px] font-semibold text-foreground">
             Detected
@@ -159,7 +165,10 @@ export function PreflightReport({ report }: Props) {
       </Card>
 
       {/* Checks */}
-      <Card className="min-w-0 gap-0 overflow-hidden border-border bg-card py-0 shadow-none">
+      <Card
+        data-onboarding="preflight-checks"
+        className="min-w-0 gap-0 overflow-hidden border-border bg-card py-0 shadow-none"
+      >
         <CardHeader className="flex flex-col gap-1.5 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5">
           <CardTitle className="text-[13px] font-semibold text-foreground">
             Checks

@@ -136,7 +136,10 @@ export function GitHubReviewStep({
 
       {/* Source status */}
       {added ? (
-        <div className="mb-5 rounded-xl border border-[#16794A] bg-[#EAF7EF] p-4 text-[#16794A] dark:border-[#45D483] dark:bg-[#0A1F14] dark:text-[#45D483] sm:mb-6 sm:p-5">
+        <div
+          data-onboarding="github-source-added-success"
+          className="mb-5 rounded-xl border border-[#16794A] bg-[#EAF7EF] p-4 text-[#16794A] dark:border-[#45D483] dark:bg-[#0A1F14] dark:text-[#45D483] sm:mb-6 sm:p-5"
+        >
           <div className="flex items-start gap-3">
             <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
             <div className="min-w-0">
@@ -298,7 +301,10 @@ export function GitHubReviewStep({
       )}
 
       {/* Source details */}
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div
+        data-onboarding="github-deployment-review"
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
         <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <GitHubIcon className="size-4 shrink-0 text-black dark:text-white" />
@@ -392,11 +398,15 @@ export function GitHubReviewStep({
       </div>
 
       {/* Navigation */}
-      <div className="mt-5 flex flex-row flex-wrap items-center justify-center gap-3 sm:mt-6 sm:justify-end">
+      <div
+        data-onboarding="github-review-navigation"
+        className="mt-5 flex flex-row flex-wrap items-center justify-center gap-3 sm:mt-6 sm:justify-end"
+      >
         {added ? (
           <>
             <button
               type="button"
+              data-onboarding="github-source-added-change-commit"
               onClick={onChangeCommit}
               className="inline-flex h-10 cursor-pointer items-center justify-center px-4 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
@@ -404,6 +414,7 @@ export function GitHubReviewStep({
             </button>
             <button
               type="button"
+              data-onboarding="github-source-added-back-to-deployment"
               onClick={onBackToDeployment}
               className="btn-primary inline-flex h-10 cursor-pointer items-center justify-center px-5 text-[13px] font-medium"
             >
@@ -421,6 +432,7 @@ export function GitHubReviewStep({
             </button>
             <button
               type="button"
+              data-onboarding="github-review-add-source"
               onClick={onAddSource}
               disabled={isAdding || status !== "idle"}
               className="btn-primary inline-flex h-10 cursor-pointer items-center justify-center px-5 text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-50"

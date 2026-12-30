@@ -203,9 +203,11 @@ export function WorkloadsList({ showError }: { showError: boolean }) {
   const [environment, setEnvironment] = useState("All");
   const environments = useMemo(
     () =>
-      [...new Set(workloads.map((workload) => workload.environment).filter(Boolean))].sort(
-        (a, b) => a.localeCompare(b),
-      ),
+      [
+        ...new Set(
+          workloads.map((workload) => workload.environment).filter(Boolean),
+        ),
+      ].sort((a, b) => a.localeCompare(b)),
     [workloads],
   );
   const [type, setType] = useState("All");
@@ -449,7 +451,7 @@ export function WorkloadsList({ showError }: { showError: boolean }) {
     <>
       <div className="w-full min-w-0 space-y-7 sm:space-y-8">
         {/* Toolbar */}
-        <div className="w-full min-w-0">
+        <div data-onboarding="workloads-toolbar" className="w-full min-w-0">
           <WorkloadsToolbar
             search={search}
             onSearchChange={(value) => {
@@ -478,126 +480,234 @@ export function WorkloadsList({ showError }: { showError: boolean }) {
           />
         </div>
 
-        {/* Desktop and laptop table */}
-        <Card className="hidden overflow-hidden rounded-card bg-card p-0 shadow-none md:block">
-          <CardContent className="min-w-0 p-0">
-            <div className="w-full overflow-x-auto">
-              <Table className="min-w-225">
-                <TableHeader className="app-table-header">
-                  <TableRow className="app-table-row h-11 hover:bg-transparent">
-                    <TableHead className="app-table-heading h-11 min-w-47.5 px-4 py-0 text-xs font-medium xl:px-5">
-                      Name
-                    </TableHead>
+        <div
+          data-onboarding="workloads-list"
+          style={{ scrollMarginTop: "420px" }}
+        >
+          {/* Desktop and laptop table */}
+          <Card className="hidden overflow-hidden rounded-card bg-card p-0 shadow-none md:block">
+            <CardContent className="min-w-0 p-0">
+              <div className="w-full overflow-x-auto">
+                <Table className="min-w-225">
+                  <TableHeader className="app-table-header">
+                    <TableRow className="app-table-row h-11 hover:bg-transparent">
+                      <TableHead className="app-table-heading h-11 min-w-47.5 px-4 py-0 text-xs font-medium xl:px-5">
+                        Name
+                      </TableHead>
 
-                    <TableHead className="app-table-heading h-11 whitespace-nowrap px-4 py-0 text-xs font-medium xl:px-5">
-                      Type
-                    </TableHead>
+                      <TableHead className="app-table-heading h-11 whitespace-nowrap px-4 py-0 text-xs font-medium xl:px-5">
+                        Type
+                      </TableHead>
 
-                    <TableHead className="app-table-heading h-11 whitespace-nowrap px-4 py-0 text-xs font-medium xl:px-5">
-                      Environment
-                    </TableHead>
+                      <TableHead className="app-table-heading h-11 whitespace-nowrap px-4 py-0 text-xs font-medium xl:px-5">
+                        Environment
+                      </TableHead>
 
-                    <TableHead className="app-table-heading h-11 whitespace-nowrap px-4 py-0 text-xs font-medium xl:px-5">
-                      Provider / Target
-                    </TableHead>
+                      <TableHead className="app-table-heading h-11 whitespace-nowrap px-4 py-0 text-xs font-medium xl:px-5">
+                        Provider / Target
+                      </TableHead>
 
-                    <TableHead className="app-table-heading h-11 whitespace-nowrap px-4 py-0 text-xs font-medium xl:px-5">
-                      Active Deployment
-                    </TableHead>
+                      <TableHead className="app-table-heading h-11 whitespace-nowrap px-4 py-0 text-xs font-medium xl:px-5">
+                        Active Deployment
+                      </TableHead>
 
-                    <TableHead className="app-table-heading h-11 whitespace-nowrap px-4 py-0 text-xs font-medium xl:px-5">
-                      Updated
-                    </TableHead>
+                      <TableHead className="app-table-heading h-11 whitespace-nowrap px-4 py-0 text-xs font-medium xl:px-5">
+                        Updated
+                      </TableHead>
 
-                    <TableHead className="app-table-heading h-11 whitespace-nowrap px-4 py-0 text-xs font-medium xl:px-5">
-                      Status
-                    </TableHead>
+                      <TableHead className="app-table-heading h-11 whitespace-nowrap px-4 py-0 text-xs font-medium xl:px-5">
+                        Status
+                      </TableHead>
 
-                    <TableHead className="h-11 w-12 px-4 py-0 xl:px-5" />
-                  </TableRow>
-                </TableHeader>
+                      <TableHead className="h-11 w-12 px-4 py-0 xl:px-5" />
+                    </TableRow>
+                  </TableHeader>
 
-                <TableBody>
-                  {visibleWorkloads.map((workload, index) => {
-                    const Icon = rowIcons[index % rowIcons.length];
+                  <TableBody>
+                    {visibleWorkloads.map((workload, index) => {
+                      const Icon = rowIcons[index % rowIcons.length];
 
-                    return (
-                      <TableRow
-                        key={workload.id}
-                        className="app-table-row border-b bg-transparent"
-                      >
-                        <TableCell className="px-4 py-3.5 xl:px-5">
-                          <div className="flex min-w-0 items-center gap-3">
-                            <div className="app-workload-icon flex size-9 shrink-0 items-center justify-center rounded-lg">
-                              <Icon size={17} strokeWidth={1.8} />
+                      return (
+                        <TableRow
+                          key={workload.id}
+                          className="app-table-row border-b bg-transparent"
+                        >
+                          <TableCell className="px-4 py-3.5 xl:px-5">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <div className="app-workload-icon flex size-9 shrink-0 items-center justify-center rounded-lg">
+                                <Icon size={17} strokeWidth={1.8} />
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => viewWorkload(workload.id)}
+                                className="app-workload-name max-w-45 cursor-pointer truncate text-left text-sm font-medium"
+                              >
+                                {workload.name}
+                              </button>
                             </div>
+                          </TableCell>
 
-                            <button
-                              type="button"
-                              onClick={() => viewWorkload(workload.id)}
-                              className="app-workload-name max-w-45 cursor-pointer truncate text-left text-sm font-medium"
-                            >
-                              {workload.name}
-                            </button>
-                          </div>
-                        </TableCell>
+                          <TableCell className="app-table-cell-text whitespace-nowrap px-4 py-3.5 text-sm xl:px-5">
+                            {workload.type}
+                          </TableCell>
 
-                        <TableCell className="app-table-cell-text whitespace-nowrap px-4 py-3.5 text-sm xl:px-5">
-                          {workload.type}
-                        </TableCell>
+                          <TableCell className="px-4 py-3.5 xl:px-5">
+                            <EnvironmentBadge
+                              environment={workload.environment}
+                            />
+                          </TableCell>
 
-                        <TableCell className="px-4 py-3.5 xl:px-5">
-                          <EnvironmentBadge
-                            environment={workload.environment}
-                          />
-                        </TableCell>
+                          <TableCell className="app-table-cell-text max-w-40 truncate px-4 py-3.5 text-sm xl:px-5">
+                            {workload.provider}
+                          </TableCell>
 
-                        <TableCell className="app-table-cell-text max-w-40 truncate px-4 py-3.5 text-sm xl:px-5">
-                          {workload.provider}
-                        </TableCell>
+                          <TableCell className="app-table-cell-text max-w-40 truncate px-4 py-3.5 text-sm xl:px-5">
+                            {workload.deployment}
+                          </TableCell>
 
-                        <TableCell className="app-table-cell-text max-w-40 truncate px-4 py-3.5 text-sm xl:px-5">
-                          {workload.deployment}
-                        </TableCell>
+                          <TableCell className="app-table-muted whitespace-nowrap px-4 py-3.5 text-sm xl:px-5">
+                            {workload.updatedAt}
+                          </TableCell>
 
-                        <TableCell className="app-table-muted whitespace-nowrap px-4 py-3.5 text-sm xl:px-5">
-                          {workload.updatedAt}
-                        </TableCell>
+                          <TableCell className="px-4 py-3.5 xl:px-5">
+                            <WorkloadStatus status={workload.status} />
+                          </TableCell>
 
-                        <TableCell className="px-4 py-3.5 xl:px-5">
-                          <WorkloadStatus status={workload.status} />
-                        </TableCell>
+                          <TableCell className="px-4 py-3.5 xl:px-5">
+                            <WorkloadActions
+                              name={workload.name}
+                              status={workload.status}
+                              onView={() => viewWorkload(workload.id)}
+                              onHistory={() =>
+                                viewDeploymentHistory(workload.id)
+                              }
+                              onEdit={() => editConfiguration(workload.id)}
+                              onArchive={() =>
+                                openArchiveDialog(workload.id, workload.name)
+                              }
+                              onUnarchive={() => unarchiveWorkload(workload.id)}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
 
-                        <TableCell className="px-4 py-3.5 xl:px-5">
-                          <WorkloadActions
-                            name={workload.name}
-                            status={workload.status}
-                            onView={() => viewWorkload(workload.id)}
-                            onHistory={() => viewDeploymentHistory(workload.id)}
-                            onEdit={() => editConfiguration(workload.id)}
-                            onArchive={() =>
-                              openArchiveDialog(workload.id, workload.name)
-                            }
-                            onUnarchive={() => unarchiveWorkload(workload.id)}
-                          />
+                    {visibleWorkloads.length === 0 && (
+                      <TableRow className="bg-transparent hover:bg-transparent">
+                        <TableCell colSpan={8} className="h-40 text-center">
+                          <EmptyState isFiltered={workloads.length > 0} />
                         </TableCell>
                       </TableRow>
-                    );
-                  })}
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
 
-                  {visibleWorkloads.length === 0 && (
-                    <TableRow className="bg-transparent hover:bg-transparent">
-                      <TableCell colSpan={8} className="h-40 text-center">
-                        <EmptyState isFiltered={workloads.length > 0} />
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+              {/* Desktop footer */}
+              <div className="flex flex-col gap-3 px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+                <RecordInfo total={filteredWorkloads.length} />
 
-            {/* Desktop footer */}
-            <div className="flex flex-col gap-3 px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+                <Pagination
+                  currentPage={safePage}
+                  totalPages={totalPages}
+                  onPageChange={changePage}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Mobile workload cards */}
+          <div className="space-y-3 md:hidden">
+            {visibleWorkloads.map((workload, index) => {
+              const Icon = rowIcons[index % rowIcons.length];
+
+              return (
+                <Card key={workload.id} className="overflow-hidden rounded-xl">
+                  <CardContent className="p-3.5 sm:p-4">
+                    <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                      <div className="app-workload-icon flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-12">
+                        <Icon
+                          size={19}
+                          strokeWidth={1.8}
+                          className="sm:hidden"
+                        />
+                        <Icon
+                          size={22}
+                          strokeWidth={1.8}
+                          className="hidden sm:block"
+                        />
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <button
+                          type="button"
+                          onClick={() => viewWorkload(workload.id)}
+                          className="app-workload-name block max-w-full cursor-pointer truncate text-left text-sm font-medium sm:text-base"
+                        >
+                          {workload.name}
+                        </button>
+
+                        <p className="app-table-muted mt-0.5 truncate text-xs sm:text-sm">
+                          {workload.type}
+                        </p>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                        <WorkloadStatus status={workload.status} />
+
+                        <WorkloadActions
+                          name={workload.name}
+                          status={workload.status}
+                          onView={() => viewWorkload(workload.id)}
+                          onHistory={() => viewDeploymentHistory(workload.id)}
+                          onEdit={() => editConfiguration(workload.id)}
+                          onArchive={() =>
+                            openArchiveDialog(workload.id, workload.name)
+                          }
+                          onUnarchive={() => unarchiveWorkload(workload.id)}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="app-mobile-divider my-3.5 h-px sm:my-4" />
+
+                    <div className="space-y-3.5 sm:space-y-4">
+                      <MobileDetail
+                        label="Environment"
+                        value={workload.environment}
+                      />
+
+                      <MobileDetail
+                        label="Provider / Target"
+                        value={workload.provider}
+                      />
+
+                      <MobileDetail
+                        label="Active deployment"
+                        value={workload.deployment}
+                      />
+
+                      <MobileDetail
+                        label="Updated"
+                        value={workload.updatedAt}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+
+            {visibleWorkloads.length === 0 && (
+              <Card className="rounded-xl">
+                <CardContent className="px-4 py-10 text-center">
+                  <EmptyState isFiltered={workloads.length > 0} />
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Mobile footer */}
+            <div className="flex flex-col gap-3 px-1 pt-2">
               <RecordInfo total={filteredWorkloads.length} />
 
               <Pagination
@@ -606,100 +716,6 @@ export function WorkloadsList({ showError }: { showError: boolean }) {
                 onPageChange={changePage}
               />
             </div>
-          </CardContent>
-        </Card>
-
-        {/* Mobile workload cards */}
-        <div className="space-y-3 md:hidden">
-          {visibleWorkloads.map((workload, index) => {
-            const Icon = rowIcons[index % rowIcons.length];
-
-            return (
-              <Card key={workload.id} className="overflow-hidden rounded-xl">
-                <CardContent className="p-3.5 sm:p-4">
-                  <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-                    <div className="app-workload-icon flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-12">
-                      <Icon size={19} strokeWidth={1.8} className="sm:hidden" />
-                      <Icon
-                        size={22}
-                        strokeWidth={1.8}
-                        className="hidden sm:block"
-                      />
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <button
-                        type="button"
-                        onClick={() => viewWorkload(workload.id)}
-                        className="app-workload-name block max-w-full cursor-pointer truncate text-left text-sm font-medium sm:text-base"
-                      >
-                        {workload.name}
-                      </button>
-
-                      <p className="app-table-muted mt-0.5 truncate text-xs sm:text-sm">
-                        {workload.type}
-                      </p>
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                      <WorkloadStatus status={workload.status} />
-
-                      <WorkloadActions
-                        name={workload.name}
-                        status={workload.status}
-                        onView={() => viewWorkload(workload.id)}
-                        onHistory={() => viewDeploymentHistory(workload.id)}
-                        onEdit={() => editConfiguration(workload.id)}
-                        onArchive={() =>
-                          openArchiveDialog(workload.id, workload.name)
-                        }
-                        onUnarchive={() => unarchiveWorkload(workload.id)}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="app-mobile-divider my-3.5 h-px sm:my-4" />
-
-                  <div className="space-y-3.5 sm:space-y-4">
-                    <MobileDetail
-                      label="Environment"
-                      value={workload.environment}
-                    />
-
-                    <MobileDetail
-                      label="Provider / Target"
-                      value={workload.provider}
-                    />
-
-                    <MobileDetail
-                      label="Active deployment"
-                      value={workload.deployment}
-                    />
-
-                    <MobileDetail label="Updated" value={workload.updatedAt} />
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-
-          {visibleWorkloads.length === 0 && (
-            <Card className="rounded-xl">
-              <CardContent className="px-4 py-10 text-center">
-                <EmptyState isFiltered={workloads.length > 0} />
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Mobile footer */}
-          <div className="flex flex-col gap-3 px-1 pt-2">
-            <RecordInfo total={filteredWorkloads.length} />
-
-            <Pagination
-              currentPage={safePage}
-              totalPages={totalPages}
-              onPageChange={changePage}
-            />
           </div>
         </div>
       </div>

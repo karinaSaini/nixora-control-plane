@@ -141,7 +141,10 @@ export function MembersTable({
   ).length;
 
   return (
-    <Card className="overflow-hidden rounded-xl border-border bg-card shadow-none">
+    <Card
+      data-onboarding="organization-members"
+      className="overflow-hidden rounded-xl border-border bg-card shadow-none"
+    >
       {/* Header */}
       <CardHeader className="gap-4 px-5 py-5 sm:px-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

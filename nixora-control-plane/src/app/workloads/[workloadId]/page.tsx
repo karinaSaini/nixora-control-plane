@@ -443,7 +443,10 @@ export default function WorkloadDetailsPage() {
     <AppLayout>
       <PageContainer>
         {/* Workload header */}
-        <section className="flex min-w-0 flex-col gap-5">
+        <section
+          data-onboarding="workload-header"
+          className="flex min-w-0 flex-col gap-5"
+        >
           <div className="flex min-w-0 flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-3">
@@ -469,7 +472,10 @@ export default function WorkloadDetailsPage() {
               </div>
             </div>
 
-            <div className="flex w-full flex-col gap-4 sm:flex-row xl:w-auto">
+            <div
+              data-onboarding="workload-actions"
+              className="flex w-full flex-col gap-4 sm:flex-row xl:w-auto"
+            >
               <input
                 ref={fileInputRef}
                 type="file"
@@ -583,7 +589,10 @@ export default function WorkloadDetailsPage() {
             {/* Main column */}
             <div className="flex min-w-0 flex-col gap-5 order-last sm:order-0">
               {/* Active deployment */}
-              <Card className="min-w-0 overflow-hidden rounded-xl border-border bg-card p-0 shadow-none">
+              <Card
+                data-onboarding="workload-active-deployment"
+                className="min-w-0 overflow-hidden rounded-xl border-border bg-card p-0 shadow-none"
+              >
                 <SectionHeading
                   title="Active deployment"
                   description="Details for the deployment currently serving this workload."
@@ -721,7 +730,10 @@ export default function WorkloadDetailsPage() {
             {/* Side column */}
             <div className="flex min-w-0 flex-col gap-5">
               {/* Workload configuration */}
-              <Card className="min-w-0 overflow-hidden rounded-xl border-border bg-card p-0">
+              <Card
+                data-onboarding="workload-configuration"
+                className="min-w-0 overflow-hidden rounded-xl border-border bg-card p-0"
+              >
                 <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-5">
                   <div>
                     <h2 className="text-sm font-semibold text-card-foreground">
@@ -771,7 +783,10 @@ export default function WorkloadDetailsPage() {
               </Card>
 
               {/* Source bundles */}
-              <Card className="min-w-0 overflow-hidden rounded-xl border-border bg-card p-0 shadow-none">
+              <Card
+                data-onboarding="workload-source-bundles"
+                className="min-w-0 overflow-hidden rounded-xl border-border bg-card p-0 shadow-none"
+              >
                 <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-5">
                   <div>
                     <h2 className="text-sm font-semibold text-card-foreground">

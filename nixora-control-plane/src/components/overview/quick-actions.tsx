@@ -33,7 +33,10 @@ const actions = [
 
 export function QuickActions() {
   return (
-    <Card className="gap-0 overflow-hidden rounded-card bg-card py-0 shadow-none">
+    <Card
+      data-onboarding="quick-actions"
+      className="gap-0 overflow-hidden rounded-card bg-card py-0 shadow-none"
+    >
       <div className="border-b border-border px-4 py-3.5 sm:px-5">
         <h2 className="text-sm font-medium text-card-foreground">
           Quick actions
