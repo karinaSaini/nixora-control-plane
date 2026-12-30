@@ -17,6 +17,7 @@ import { ApiError } from "@/lib/api";
 
 type InviteSectionProps = {
   onInvitationCreated: () => void;
+  limitReached?: boolean;
 };
 
 type InviteResponse = {
@@ -25,7 +26,10 @@ type InviteResponse = {
   description: string;
 } | null;
 
-export function InviteSection({ onInvitationCreated }: InviteSectionProps) {
+export function InviteSection({
+  onInvitationCreated,
+  limitReached = false,
+}: InviteSectionProps) {
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -39,6 +43,8 @@ export function InviteSection({ onInvitationCreated }: InviteSectionProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (limitReached) return;
 
     const trimmedEmail = email.trim();
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -198,7 +204,7 @@ export function InviteSection({ onInvitationCreated }: InviteSectionProps) {
 
           <Button
             type="submit"
-            disabled={isSending}
+            disabled={isSending || limitReached}
             className="mt-4 h-10 w-full gap-2 sm:w-auto btn-primary cursor-pointer"
           >
             {isSending ? (

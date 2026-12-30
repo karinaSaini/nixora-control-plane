@@ -7,7 +7,13 @@ import { InviteSection } from "@/components/referrals/invite-section";
 import SentInvitations from "@/components/referrals/sent-invitations";
 import { ReferralSidebar } from "@/components/referrals/referral-sidebar";
 import { ReferralBanner } from "@/components/referrals/referral-banner";
-import { getReferralSummary, type ReferralSummary } from "@/lib/referrals";
+import {
+  getReferralInvitations,
+  getReferralSummary,
+  type ReferralSummary,
+} from "@/lib/referrals";
+
+const REFERRAL_LIMIT = 5;
 
 export default function ReferralsPage() {
   const router = useRouter();
@@ -16,6 +22,7 @@ export default function ReferralsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [limitReached, setLimitReached] = useState(false);
 
   const loadSummary = useCallback(async () => {
     try {
@@ -45,6 +52,26 @@ export default function ReferralsPage() {
     void loadSummary();
   }, [loadSummary, router]);
 
+  useEffect(() => {
+    if (!sessionStorage.getItem("access_token")) return;
+
+    let cancelled = false;
+
+    getReferralInvitations({ limit: REFERRAL_LIMIT })
+      .then((result) => {
+        if (!cancelled) {
+          setLimitReached(result.items.length >= REFERRAL_LIMIT);
+        }
+      })
+      .catch((error) => {
+        console.error("Failed to load referral invitations:", error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshKey]);
+
   return (
     <AppLayout>
       <section className="mx-auto flex min-h-[calc(100dvh-64px)] w-full max-w-[1600px] flex-col px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
@@ -56,6 +83,13 @@ export default function ReferralsPage() {
           <p className="app-page-description mt-2 text-sm leading-6">
             Share your referral code, or invite someone by email.
           </p>
+
+          {limitReached && (
+            <p role="status" className="mt-2 text-xs text-amber-400">
+              You have reached the limit of {REFERRAL_LIMIT} referrals. Copy
+              code and Send referral are turned off.
+            </p>
+          )}
         </div>
 
         {hasError && (
@@ -71,6 +105,7 @@ export default function ReferralsPage() {
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.85fr)_minmax(320px,1fr)]">
           <div className="flex min-w-0 flex-col gap-6">
             <InviteSection
+              limitReached={limitReached}
               onInvitationCreated={() => {
                 setRefreshKey((current) => current + 1);
               }}
@@ -84,6 +119,7 @@ export default function ReferralsPage() {
             isLoading={isLoading}
             hasError={hasError}
             onRetry={handleRetry}
+            limitReached={limitReached}
           />
         </div>
       </section>

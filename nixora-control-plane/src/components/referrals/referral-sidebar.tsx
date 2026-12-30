@@ -17,17 +17,19 @@ type ReferralSidebarProps = {
   isLoading: boolean;
   hasError: boolean;
   onRetry: () => void;
+  limitReached?: boolean;
 };
 
 export function ReferralSidebar({
   referralCode,
   isLoading,
   hasError,
+  limitReached = false,
 }: ReferralSidebarProps) {
   const [copied, setCopied] = useState(false);
 
   async function handleCopyCode() {
-    if (!referralCode) return;
+    if (!referralCode || limitReached) return;
 
     try {
       await navigator.clipboard.writeText(referralCode);
@@ -73,7 +75,7 @@ export function ReferralSidebar({
               variant="secondary"
               size="sm"
               onClick={handleCopyCode}
-              disabled={isLoading || hasError || !referralCode}
+              disabled={isLoading || hasError || !referralCode || limitReached}
               className="h-9 shrink-0 gap-1.5 px-2.5 text-xs btn-surface cursor-pointer"
             >
               {copied ? (
