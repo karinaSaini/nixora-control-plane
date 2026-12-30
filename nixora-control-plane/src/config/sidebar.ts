@@ -36,5 +36,4 @@ export const sidebarFooter = {
     label: "Documentation",
     href: "https://nixora.co.in/docs/",
   },
-  version: "Console / v1",
 };

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { BookOpen, ExternalLink } from "lucide-react";
 import { sidebarFooter } from "@/config/sidebar";
 
@@ -21,7 +20,7 @@ export function SidebarFooter({ collapsed }: SidebarFooterProps) {
             group flex h-10 w-full items-center rounded-lg
             text-[13px] font-medium text-muted-foreground
             transition-colors duration-200
-             hover:text-sidebar-accent-foreground
+            hover:text-sidebar-accent-foreground
             focus-visible:outline-none focus-visible:ring-2
             focus-visible:ring-[#7D57EF]/60
             ${collapsed ? "justify-center" : "gap-3 px-3"}
@@ -44,14 +43,6 @@ export function SidebarFooter({ collapsed }: SidebarFooterProps) {
           )}
         </a>
       </div>
-
-      {!collapsed && (
-        <div className="border-t border-sidebar-border px-5 py-3">
-          <span className="text-[11px] font-medium tracking-wide text-muted-foreground/70">
-            {sidebarFooter.version}
-          </span>
-        </div>
-      )}
     </footer>
   );
 }
