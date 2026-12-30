@@ -234,7 +234,10 @@ export default function SentInvitations({ refreshKey }: SentInvitationsProps) {
 
   return (
     <div className="min-w-0 w-full">
-      <Card className="min-w-0 gap-0 bg-card">
+      <Card
+        data-onboarding="referral-sent-invitations"
+        className="min-w-0 gap-0 bg-card"
+      >
         <CardHeader className="flex flex-col gap-3 border-b border-border px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="min-w-0">
             <CardTitle className="text-sm font-semibold">
@@ -332,6 +335,7 @@ export default function SentInvitations({ refreshKey }: SentInvitationsProps) {
           {!isLoading && !hasError && hasMore && (
             <div className="flex justify-center border-t border-border px-4 py-4">
               <Button
+                data-onboarding="referral-load-more"
                 type="button"
                 variant="outline"
                 size="sm"

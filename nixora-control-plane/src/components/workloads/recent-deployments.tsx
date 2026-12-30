@@ -105,6 +105,7 @@ export function RecentDeployments({
   return (
     <Card
       id="recent-deployments"
+      data-onboarding="workload-recent-deployments"
       className="min-w-0 overflow-hidden rounded-xl border-border bg-card p-0 shadow-none"
     >
       <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-5">

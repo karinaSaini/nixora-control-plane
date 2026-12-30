@@ -246,7 +246,10 @@ export function ApprovalsTable({
           </p>
         </div>
 
-        <div className="flex w-full min-w-0 flex-col gap-4 sm:flex-row lg:w-auto">
+        <div
+          data-onboarding="approvals-toolbar"
+          className="flex w-full min-w-0 flex-col gap-4 sm:flex-row lg:w-auto"
+        >
           <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
             <Search
               aria-hidden="true"
@@ -323,7 +326,7 @@ export function ApprovalsTable({
           onClearFilters={onClearFilters}
         />
       ) : (
-        <>
+        <div data-onboarding="approvals-records" className="min-w-0">
           {/* Mobile approval cards */}
           <div className="flex flex-col gap-3 p-4 md:hidden">
             {filteredApprovals.map((approval) => (
@@ -485,7 +488,7 @@ export function ApprovalsTable({
               </TableBody>
             </Table>
           </div>
-        </>
+        </div>
       )}
     </Card>
   );

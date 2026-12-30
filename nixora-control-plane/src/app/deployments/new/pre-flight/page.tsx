@@ -548,7 +548,7 @@ function PreflightContent() {
           </div>
         )}
 
-        <div className="mb-5">
+        <div className="mb-5" data-onboarding="preflight-status">
           <PreflightStatusBanner
             status={report.status}
             onRefresh={handleRefresh}
@@ -558,19 +558,21 @@ function PreflightContent() {
         </div>
 
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_348px] lg:gap-5">
-          {report.status === "failed" ? (
-            <div className="flex min-h-29.5 flex-col items-center justify-center rounded-lg border border-border px-4 py-7 text-center">
-              <AlertCircle className="mb-3 size-5 text-red-500" />
-              <p className="text-[13px] font-semibold text-foreground">
-                No report was produced
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {pageError || "The source could not be analyzed."}
-              </p>
-            </div>
-          ) : (
-            <PreflightReport report={report} />
-          )}
+          <div data-onboarding="preflight-report">
+            {report.status === "failed" ? (
+              <div className="flex min-h-29.5 flex-col items-center justify-center rounded-lg border border-border px-4 py-7 text-center">
+                <AlertCircle className="mb-3 size-5 text-red-500" />
+                <p className="text-[13px] font-semibold text-foreground">
+                  No report was produced
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {pageError || "The source could not be analyzed."}
+                </p>
+              </div>
+            ) : (
+              <PreflightReport report={report} />
+            )}
+          </div>
 
           <PreflightReportDetails
             report={report}

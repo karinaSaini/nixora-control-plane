@@ -492,7 +492,10 @@ export default function EditConfigurationPage() {
               <Card className="w-full min-w-0 gap-0 overflow-hidden rounded-xl border-border bg-card py-0 shadow-none">
                 <CardContent className="space-y-6 p-4 sm:p-5 lg:p-6">
                   {/* Identity */}
-                  <div className="w-full min-w-0">
+                  <div
+                    data-onboarding="edit-config-identity"
+                    className="w-full min-w-0"
+                  >
                     <div className="mb-4">
                       <h3 className="text-xs font-semibold text-foreground">
                         Workload configuration
@@ -591,7 +594,10 @@ export default function EditConfigurationPage() {
                   </div>
 
                   {/* Infrastructure & Runtime */}
-                  <div className="w-full min-w-0">
+                  <div
+                    data-onboarding="edit-config-infrastructure"
+                    className="w-full min-w-0"
+                  >
                     <div className="mb-4">
                       <h3 className="text-xs font-semibold text-foreground">
                         Infrastructure & runtime
@@ -686,7 +692,10 @@ export default function EditConfigurationPage() {
                   </div>
 
                   {/* Metadata */}
-                  <div className="w-full min-w-0 space-y-3">
+                  <div
+                    data-onboarding="edit-config-metadata"
+                    className="w-full min-w-0 space-y-3"
+                  >
                     <h3 className="text-xs font-semibold text-foreground">
                       Metadata (optional)
                     </h3>
@@ -813,7 +822,10 @@ export default function EditConfigurationPage() {
             )}
 
             {/* Footer Actions */}
-            <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+            <div
+              data-onboarding="edit-config-actions"
+              className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:items-center"
+            >
               <Button
                 type="button"
                 onClick={handleSave}

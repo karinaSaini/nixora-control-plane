@@ -385,8 +385,15 @@ export function DeploymentsTable({
   }
 
   return (
-    <Card className="w-full min-w-0 gap-0 overflow-hidden rounded-xl border-border bg-card py-0 text-card-foreground shadow-none">
-      <CardHeader className="flex flex-row items-center justify-between border-b border-border px-4 py-4 sm:px-5">
+    <Card
+      data-onboarding="deployments-list"
+      style={{ scrollMarginBottom: "180px" }}
+      className="w-full min-w-0 gap-0 overflow-hidden rounded-xl border-border bg-card py-0 text-card-foreground shadow-none"
+    >
+      <CardHeader
+        data-onboarding="deployments-summary"
+        className="flex flex-row items-center justify-between border-b border-border px-4 py-4 sm:px-5"
+      >
         <CardTitle className="text-sm font-semibold">
           Recent deployments
         </CardTitle>
@@ -728,7 +735,10 @@ export function DeploymentsTable({
         )}
       </CardContent>
 
-      <div className="flex flex-col gap-3 border-t border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <div
+        data-onboarding="deployments-pagination"
+        className="flex flex-col gap-3 border-t border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+      >
         <p className="app-record-info text-xs">
           Showing {visibleDeployments.length} of {filteredDeployments.length}{" "}
           records

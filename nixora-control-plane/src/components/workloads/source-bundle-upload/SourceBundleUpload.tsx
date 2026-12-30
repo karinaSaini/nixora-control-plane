@@ -85,7 +85,7 @@ export function SourceBundleUpload({
     <Card className="min-w-0 overflow-hidden rounded-xl bg-card p-0 shadow-none">
       {currentStep === "choose" && (
         <div className="space-y-5 p-4 sm:p-5">
-          <div>
+          <div data-onboarding="source-upload-archive">
             <h2 className="text-sm font-semibold text-card-foreground">
               Choose archive
             </h2>
@@ -170,7 +170,7 @@ export function SourceBundleUpload({
           )}
 
           {selectedFile && (
-            <div className="space-y-2">
+            <div data-onboarding="source-upload-checksum" className="space-y-2">
               <div className="flex items-center gap-2">
                 <label className="text-xs font-medium text-foreground">
                   SHA-256 checksum
@@ -196,7 +196,10 @@ export function SourceBundleUpload({
             </div>
           )}
 
-          <div className="space-y-2">
+          <div
+            data-onboarding="source-upload-project-root"
+            className="space-y-2"
+          >
             <label
               htmlFor="project-root"
               className="text-xs font-medium text-foreground"
@@ -236,6 +239,7 @@ export function SourceBundleUpload({
 
             <Button
               type="button"
+              data-onboarding="source-upload-submit"
               disabled={!selectedFile || !checksum || isCalculating}
               onClick={onUpload}
               className="h-10 w-full gap-2 sm:w-auto btn-primary cursor-pointer"

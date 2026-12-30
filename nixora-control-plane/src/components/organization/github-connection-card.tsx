@@ -105,7 +105,10 @@ export function GitHubConnectionCard() {
   };
 
   return (
-    <Card className="h-full min-w-0 overflow-hidden rounded-xl border-border bg-card shadow-none">
+    <Card
+      data-onboarding="github-connection"
+      className="h-full min-w-0 overflow-hidden rounded-xl border-border bg-card shadow-none"
+    >
       <CardHeader className="flex flex-col gap-4 px-4 pt-5 pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:px-6 sm:pt-6">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/50 text-card-foreground sm:size-11">
@@ -194,8 +197,6 @@ export function GitHubConnectionCard() {
                 </p>
               </div>
             </div>
-
-            {/* Repository action */}
 
             {/* Repository action */}
             <Button

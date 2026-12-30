@@ -122,7 +122,10 @@ export function InviteSection({ onInvitationCreated }: InviteSectionProps) {
   }
 
   return (
-    <Card className="min-w-0 gap-0 bg-card">
+    <Card
+      data-onboarding="referral-invite-card"
+      className="min-w-0 gap-0 bg-card"
+    >
       <CardHeader className="gap-1.5 px-4 pt-5 sm:px-5">
         <CardTitle className="text-sm font-semibold">Invite by email</CardTitle>
 
@@ -150,7 +153,7 @@ export function InviteSection({ onInvitationCreated }: InviteSectionProps) {
         )}
 
         <form onSubmit={handleSubmit} className="mt-5">
-          <div className="w-full">
+          <div data-onboarding="referral-email-input" className="w-full">
             <label
               htmlFor="referral-email"
               className="mb-2 block text-xs font-medium text-foreground"

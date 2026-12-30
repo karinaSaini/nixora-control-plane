@@ -27,7 +27,10 @@ export function PreflightReportDetails({
   const isRunning = report.status === "running";
 
   return (
-    <div className="w-full min-w-0 space-y-3 sm:space-y-4">
+    <div
+      data-onboarding="preflight-details"
+      className="w-full min-w-0 space-y-3 sm:space-y-4"
+    >
       {/* Report for */}
       <Card className="w-full min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-none">
         <div className="px-4 py-3">

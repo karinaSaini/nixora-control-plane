@@ -9,7 +9,10 @@ const steps = [
 
 export function SourceConnections() {
   return (
-    <Card className="h-fit min-w-0 overflow-hidden rounded-xl border-border bg-card shadow-none">
+    <Card
+      data-onboarding="github-source-flow"
+      className="h-fit min-w-0 overflow-hidden rounded-xl border-border bg-card shadow-none"
+    >
       <CardHeader className="px-5 pt-5 pb-0 sm:px-6 sm:pt-5">
         <CardTitle className="text-base font-semibold tracking-tight text-card-foreground">
           How GitHub sources work

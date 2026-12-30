@@ -10,7 +10,10 @@ type ApprovalsHeaderProps = {
 
 export function ApprovalsHeader({ loading, onRefresh }: ApprovalsHeaderProps) {
   return (
-    <header className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <header
+      data-onboarding="approvals-header"
+      className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+    >
       <div>
         <div className="flex items-center gap-2">
           <h1 className="app-page-heading text-2xl font-semibold tracking-tight">

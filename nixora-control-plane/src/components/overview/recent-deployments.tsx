@@ -97,7 +97,10 @@ export function RecentDeployments() {
     useOverviewDeployments();
 
   return (
-    <Card className="gap-0 overflow-hidden rounded-card bg-card py-0 shadow-none">
+    <Card
+      data-onboarding="recent-deployments"
+      className="gap-0 overflow-hidden rounded-card bg-card py-0 shadow-none"
+    >
       <div className="flex items-center justify-between border-b border-border px-4 py-3.5 sm:px-5">
         <h2 className="text-sm font-medium text-card-foreground">
           Recent deployments

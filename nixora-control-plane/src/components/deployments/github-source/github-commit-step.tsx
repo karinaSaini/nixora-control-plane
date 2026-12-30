@@ -134,7 +134,10 @@ export function GitHubCommitStep({
   return (
     <div className="w-full min-w-0">
       {/* Selected repository */}
-      <div className="mb-5 flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <div
+        data-onboarding="github-selected-repository"
+        className="mb-5 flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+      >
         <div className="flex min-w-0 items-center gap-3">
           <GitHubIcon className="size-4 shrink-0 text-muted-foreground" />
 
@@ -167,7 +170,10 @@ export function GitHubCommitStep({
       </div>
 
       {/* Branch selection */}
-      <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+      <div
+        data-onboarding="github-deployment-branch"
+        className="rounded-xl border border-border bg-card p-4 sm:p-5"
+      >
         <div>
           <label className="block text-[13px] font-semibold text-card-foreground">
             Branch
@@ -350,7 +356,10 @@ export function GitHubCommitStep({
           </p>
         </div>
       ) : (
-        <div className="mt-5 overflow-hidden rounded-xl border border-border bg-card">
+        <div
+          data-onboarding="github-deployment-commits"
+          className="mt-5 overflow-hidden rounded-xl border border-border bg-card"
+        >
           <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
             <div className="min-w-0">
               <h2 className="text-sm font-semibold text-card-foreground">
@@ -470,7 +479,10 @@ export function GitHubCommitStep({
       )}
 
       {/* Navigation */}
-      <div className="sticky bottom-0 z-20 mt-5 flex flex-row items-center justify-center gap-3  bg-background/95 px-2 py-3 backdrop-blur-sm sm:justify-end">
+      <div
+        data-onboarding="github-branch-commit-navigation"
+        className="sticky bottom-0 z-20 mt-5 flex flex-row items-center justify-center gap-3 bg-background/95 px-2 py-3 backdrop-blur-sm sm:justify-end"
+      >
         <button
           type="button"
           onClick={onBack}

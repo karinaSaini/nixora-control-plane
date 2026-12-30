@@ -70,7 +70,10 @@ export function WorkloadSelector({
     <section className="w-full min-w-0 rounded-xl border border-border bg-card p-4 shadow-none sm:p-5 lg:p-6">
       {/* Header and Search */}
       <div className="mb-5 flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 space-y-1">
+        <div
+          className="min-w-0 space-y-1"
+          data-onboarding="workload-selector-heading"
+        >
           <h2 className="text-base font-semibold tracking-tight">
             Select workload
           </h2>
@@ -81,7 +84,10 @@ export function WorkloadSelector({
         </div>
 
         {workloads.length > 0 && (
-          <div className="relative w-full min-w-0 sm:w-85 sm:shrink-0">
+          <div
+            data-onboarding="workload-selector-search"
+            className="relative w-full min-w-0 sm:w-85 sm:shrink-0"
+          >
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
 
             <Input
@@ -99,7 +105,6 @@ export function WorkloadSelector({
         )}
       </div>
 
-      {/* Loading */}
       {/* Loading Skeleton */}
       {loading ? (
         <div
@@ -195,7 +200,7 @@ export function WorkloadSelector({
         <>
           {/* Workload Cards */}
           <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-            {visibleWorkloads.map((workload) => {
+            {visibleWorkloads.map((workload, index) => {
               const isSelected = selectedWorkloadId === workload.id;
 
               return (
@@ -203,6 +208,9 @@ export function WorkloadSelector({
                   key={workload.id}
                   type="button"
                   aria-pressed={isSelected}
+                  data-onboarding={
+                    index === 0 ? "workload-selector-list" : undefined
+                  }
                   onClick={() => setSelectedWorkloadId(workload.id)}
                   className={`group w-full min-w-0 cursor-pointer rounded-xl border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:p-4 ${
                     isSelected
@@ -339,7 +347,10 @@ export function WorkloadSelector({
           </div>
 
           {/* Continue */}
-          <div className="mt-4 flex justify-end">
+          <div
+            data-onboarding="workload-selector-continue"
+            className="mt-4 flex justify-end"
+          >
             <Button
               type="button"
               disabled={!selectedWorkloadId}

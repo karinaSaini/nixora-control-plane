@@ -834,6 +834,17 @@ export function GitHubSourcePage() {
               </div>
             )}
           <div
+            data-onboarding-stage={
+              browseOnly
+                ? "browse"
+                : sourceAdded
+                  ? "success"
+                  : currentStep === 1
+                    ? "repository"
+                    : currentStep === 2
+                      ? "commit"
+                      : "review"
+            }
             className={
               browseOnly
                 ? "grid items-start"
@@ -914,7 +925,10 @@ export function GitHubSourcePage() {
             {/* Deployment summary sidebar */}
             {!browseOnly && (
               <aside className="min-w-0 lg:sticky lg:top-6">
-                <Card className="gap-0 overflow-hidden border-border bg-card py-0 shadow-none">
+                <Card
+                  data-onboarding="github-deployment-summary"
+                  className="gap-0 overflow-hidden border-border bg-card py-0 shadow-none"
+                >
                   <CardHeader className="px-4 py-4 sm:px-5">
                     <CardTitle className="flex items-center gap-2.5 text-sm font-semibold text-card-foreground">
                       Deployment summary
@@ -963,7 +977,7 @@ export function GitHubSourcePage() {
                     </div>
 
                     {/* GitHub source */}
-                    <div>
+                    <div data-onboarding="github-deployment-source-summary">
                       <div className="mb-2.5 flex items-center gap-2">
                         <h3 className="text-xs font-semibold text-card-foreground">
                           GitHub source
