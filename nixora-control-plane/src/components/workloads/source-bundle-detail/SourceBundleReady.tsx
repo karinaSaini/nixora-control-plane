@@ -115,10 +115,16 @@ export default function SourceBundleReady({
   ];
 
   return (
-    <div className="w-full min-w-0 text-foreground">
+    <div
+      className="w-full min-w-0 text-foreground"
+      data-onboarding-source-bundle-status={status}
+    >
       <div className="mx-auto flex min-h-[calc(100dvh-64px)] w-full min-w-0 max-w-360 flex-1 flex-col px-3 pb-20 pt-12 sm:px-6 sm:pb-24 sm:pt-14 lg:px-8 lg:pt-16">
         {/* Header */}
-        <header className="mb-8 flex flex-col justify-between gap-6 sm:mb-10 sm:flex-row sm:items-start">
+        <header
+          className="mb-8 flex flex-col justify-between gap-6 sm:mb-10 sm:flex-row sm:items-start"
+          data-onboarding="source-bundle-header"
+        >
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-2xl font-semibold tracking-tight text-card-foreground sm:text-3xl">
@@ -157,6 +163,7 @@ export default function SourceBundleReady({
           <Button
             type="button"
             onClick={onDeploy}
+            data-onboarding="source-bundle-deploy"
             disabled={!isVerified || !onDeploy || isDeploying}
             className="h-11 w-full shrink-0 btn-primary cursor-pointer sm:w-auto"
           >
@@ -166,7 +173,10 @@ export default function SourceBundleReady({
 
         {/* Verification steps */}
         {isVerified && (
-          <section className="mb-7 w-full pb-7 sm:mb-8">
+          <section
+            className="mb-7 w-full pb-7 sm:mb-8"
+            data-onboarding="source-bundle-verification"
+          >
             {/* Mobile step indicator */}
             <div className="sm:hidden">
               <div className="flex items-center justify-between gap-3">
@@ -265,7 +275,10 @@ export default function SourceBundleReady({
         )}
 
         {/* Bundle details */}
-        <Card className="gap-0 overflow-hidden border-border bg-card py-0">
+        <Card
+          className="gap-0 overflow-hidden border-border bg-card py-0"
+          data-onboarding="source-bundle-details"
+        >
           <CardHeader className="border-b border-border px-5 py-5 sm:px-6">
             <CardTitle className="text-sm font-semibold text-card-foreground">
               Bundle details
@@ -298,7 +311,10 @@ export default function SourceBundleReady({
 
         {/* Immutable source */}
         {isVerified && (
-          <Card className="mt-5 gap-0 border-border bg-card py-0 shadow-none">
+          <Card
+            className="mt-5 gap-0 border-border bg-card py-0 shadow-none"
+            data-onboarding="source-bundle-immutable"
+          >
             <CardContent className="flex gap-3 p-5 sm:p-6">
               <LockKeyhole className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
 

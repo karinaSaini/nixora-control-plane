@@ -493,6 +493,90 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
   },
 
   {
+    route: "/workloads/[workloadId]/sources/[sourceBundleId]",
+    label: "Source Bundle Details",
+
+    tour: {
+      id: "source-bundle-detail-tour",
+      route: "/workloads/[workloadId]/sources/[sourceBundleId]",
+      title: "Your verified source bundle",
+      description:
+        "Understand the verified source artifact and how to proceed with deployment.",
+      steps: [
+        {
+          id: "source-bundle-header",
+          target: '[data-onboarding="source-bundle-header"]',
+          title: "Source bundle status",
+          description:
+            "See whether your source bundle has been successfully verified.",
+          placement: "bottom",
+        },
+        {
+          id: "source-bundle-verification",
+          target: '[data-onboarding="source-bundle-verification"]',
+          title: "Verification progress",
+          description:
+            "Review the completed steps that prepared and verified this source bundle.",
+          placement: "bottom",
+        },
+        {
+          id: "source-bundle-details",
+          target: '[data-onboarding="source-bundle-details"]',
+          title: "Bundle details",
+          description:
+            "Review the bundle identifiers, archive information, checksum and project root.",
+          placement: "top",
+        },
+        {
+          id: "source-bundle-immutable",
+          target: '[data-onboarding="source-bundle-immutable"]',
+          title: "Immutable source",
+          description:
+            "This verified bundle is a fixed artifact. Uploading another archive creates a separate bundle.",
+          placement: "top",
+        },
+        {
+          id: "source-bundle-deploy",
+          target: '[data-onboarding="source-bundle-deploy"]',
+          title: "Deploy this bundle",
+          description:
+            "Continue to deployment setup using this verified source bundle.",
+          placement: "bottom",
+        },
+      ],
+    },
+
+    help: {
+      title: "Source Bundle Details",
+      description:
+        "Review your verified source bundle before starting a deployment.",
+      tourId: "source-bundle-detail-tour",
+      sections: [
+        {
+          title: "Verification",
+          description:
+            "The verification progress shows the completed source bundle preparation steps.",
+        },
+        {
+          title: "Bundle details",
+          description:
+            "Review the bundle ID, workload ID, archive, size, SHA-256 checksum and project root.",
+        },
+        {
+          title: "Immutable source",
+          description:
+            "A verified source bundle is stored as a fixed artifact. Uploading a new archive creates a separate bundle.",
+        },
+        {
+          title: "Deployment",
+          description:
+            "Select Deploy this bundle to continue to the deployment setup.",
+        },
+      ],
+    },
+  },
+
+  {
     route: "/deployments/new",
     label: "New Deployment",
 
@@ -1412,6 +1496,13 @@ export function getOnboardingPage(
     // Upload Source Bundle
     if (page.route === "/workloads/[workloadId]/sources/upload") {
       return /^\/workloads\/(?!create\/?$)[^/]+\/sources\/upload\/?$/.test(
+        pathname,
+      );
+    }
+
+    // Source Bundle Details
+    if (page.route === "/workloads/[workloadId]/sources/[sourceBundleId]") {
+      return /^\/workloads\/(?!create\/?$)[^/]+\/sources\/[^/]+\/?$/.test(
         pathname,
       );
     }

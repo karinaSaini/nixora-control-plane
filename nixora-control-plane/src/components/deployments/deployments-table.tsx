@@ -288,7 +288,7 @@ export function DeploymentsTable({
   workloads: ApiWorkload[];
   selectedWorkloadId: string;
 }) {
-  const PAGE_SIZE = 5;
+  const PAGE_SIZE = 7;
 
   const [currentPage, setCurrentPage] = useState(1);
   const [apiDeployments, setApiDeployments] = useState<ApiDeployment[]>([]);
