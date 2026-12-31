@@ -7,6 +7,7 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Info,
   Mail,
@@ -68,6 +69,7 @@ export function InvitationForm({
   queryToken,
   pathToken,
 }: InvitationFormProps) {
+  const router = useRouter();
   const storedToken = useSyncExternalStore(
     subscribeToNothing,
     readStoredInvitationToken,
@@ -130,6 +132,18 @@ export function InvitationForm({
         role: organization.role,
       });
     } catch (error) {
+      if (
+        error instanceof ApiError &&
+        error.code === "INVITATION_SIGNUP_REQUIRED"
+      ) {
+        // No account exists for the invited email yet. The backend accepts
+        // the invitation as part of /v1/auth/signup, so send the user to
+        // create an account with this token. That page removes the token
+        // from the URL when it loads.
+        router.push(createAccountHref);
+        return;
+      }
+
       if (error instanceof ApiError) {
         const errorMessages: Record<string, string> = {
           INVITATION_NOT_FOUND:
@@ -139,9 +153,6 @@ export function InvitationForm({
             "This invitation has expired. Please ask your inviter to send a new invitation.",
 
           INVITATION_ALREADY_CONSUMED: "This invitation has already been used.",
-
-          INVITATION_SIGNUP_REQUIRED:
-            "You need to create an account using the invited email address before accepting this invitation.",
 
           EMAIL_VERIFICATION_REQUIRED:
             "Please verify your email address before accepting this invitation.",
@@ -161,6 +172,8 @@ export function InvitationForm({
       setIsSubmitting(false);
     }
   }
+
+  const createAccountHref = `/create-account?flow=invitation&token=${encodeURIComponent(invitationToken)}`;
 
   const headingClass =
     "text-[30px] font-semibold leading-[1.2] tracking-[-0.03em] text-foreground sm:text-[32px] md:text-[36px]";
@@ -349,7 +362,7 @@ export function InvitationForm({
             <p className="mt-6 text-center text-xs leading-6 text-muted-foreground sm:mt-7 sm:text-sm">
               No account?{" "}
               <Link
-                href={`/create-account?flow=invitation&token=${encodeURIComponent(invitationToken)}`}
+                href={createAccountHref}
                 className="font-medium text-[#7D57EF] transition-colors hover:text-[#6842D8] dark:text-[#B4A0FF] dark:hover:text-white"
               >
                 Create an account
