@@ -8,6 +8,7 @@ import { AppLayout } from "@/components/layout/app-layout";
 import { EditConfigurationLoadingSkeleton } from "@/components/workloads/edit-configuration-loading-skeleton";
 
 import { apiRequest, ApiError } from "@/lib/api";
+import { WORKLOAD_ENVIRONMENTS } from "@/lib/workload-environments";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -80,11 +81,10 @@ const TYPE_OPTIONS = [
   { value: "multi_service_app", label: "Multi-service app" },
 ];
 
-const ENVIRONMENT_OPTIONS = [
-  { value: "production", label: "Production" },
-  { value: "staging", label: "Staging" },
-  { value: "development", label: "Development" },
-];
+const ENVIRONMENT_OPTIONS = WORKLOAD_ENVIRONMENTS.map((value) => ({
+  value,
+  label: value,
+}));
 
 const PROVIDER_OPTIONS = [
   { value: "AWS", label: "AWS" },
@@ -580,6 +580,10 @@ export default function EditConfigurationPage() {
                               !ENVIRONMENT_OPTIONS.some(
                                 (option) => option.value === form.environment,
                               ) && (
+                                // Older workloads may still hold a value
+                                // such as "production". Show it so the
+                                // current value stays visible until the user
+                                // picks a supported one.
                                 <SelectItem
                                   className={selectItemClass}
                                   value={form.environment}

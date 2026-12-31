@@ -16,6 +16,10 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/api";
+import {
+  WORKLOAD_ENVIRONMENTS,
+  type WorkloadEnvironment,
+} from "@/lib/workload-environments";
 
 type CreateWorkloadResponse = {
   data: {
@@ -70,16 +74,6 @@ const nextSteps = [
   },
 ];
 
-const environmentOptions = [
-  "preview",
-  "dev",
-  "staging",
-  "qa",
-  "prod",
-  "uat",
-] as const;
-
-type WorkloadEnvironment = (typeof environmentOptions)[number];
 
 export default function CreateWorkloadPage() {
   const router = useRouter();
@@ -262,7 +256,7 @@ export default function CreateWorkloadPage() {
                         <option value="" disabled>
                           Select an environment
                         </option>
-                        {environmentOptions.map((option) => (
+                        {WORKLOAD_ENVIRONMENTS.map((option) => (
                           <option
                             key={option}
                             value={option}
