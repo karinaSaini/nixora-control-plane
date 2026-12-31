@@ -2,10 +2,20 @@ import { InvitationForm } from "@/components/auth/invitation-form";
 
 interface InvitationPageProps {
   params: Promise<{ token: string }>;
+  searchParams: Promise<{ invitation_token?: string | string[] }>;
 }
 
-export default async function InvitationPage({ params }: InvitationPageProps) {
-  const { token } = await params;
+export default async function InvitationPage({
+  params,
+  searchParams,
+}: InvitationPageProps) {
+  const [{ token }, { invitation_token }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const queryToken = Array.isArray(invitation_token)
+    ? invitation_token[0]
+    : invitation_token;
 
   return (
     <section className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#F7F6FA] px-5 py-20 text-foreground sm:px-8 lg:px-10 xl:px-12 dark:bg-[#08070C]">
@@ -16,7 +26,11 @@ export default async function InvitationPage({ params }: InvitationPageProps) {
       />
 
       <div className="relative z-10 mx-auto w-full max-w-140">
-        <InvitationForm initialState="available" invitationToken={token} />
+        <InvitationForm
+          initialState="available"
+          queryToken={queryToken ?? ""}
+          pathToken={decodeURIComponent(token)}
+        />
       </div>
     </section>
   );

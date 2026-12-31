@@ -1,6 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
 import {
   Info,
@@ -21,7 +26,26 @@ type InvitationState = "available" | "unavailable";
 
 interface InvitationFormProps {
   initialState?: InvitationState;
-  invitationToken: string;
+  queryToken: string;
+  pathToken: string;
+}
+
+const INVITATION_TOKEN_STORAGE_KEY = "nixora_invitation_token";
+
+// The invitation email currently links to /invitation/test-token, so this
+// path segment is a placeholder and not a real token.
+const PLACEHOLDER_PATH_TOKEN = "test-token";
+
+function subscribeToNothing() {
+  return () => {};
+}
+
+function readStoredInvitationToken() {
+  return sessionStorage.getItem(INVITATION_TOKEN_STORAGE_KEY) ?? "";
+}
+
+function readServerInvitationToken() {
+  return "";
 }
 
 interface AcceptInvitationResponse {
@@ -41,8 +65,29 @@ interface AcceptedInvitation {
 
 export function InvitationForm({
   initialState = "available",
-  invitationToken,
+  queryToken,
+  pathToken,
 }: InvitationFormProps) {
+  const storedToken = useSyncExternalStore(
+    subscribeToNothing,
+    readStoredInvitationToken,
+    readServerInvitationToken,
+  );
+
+  // The query param wins. After the first visit it is removed from the URL,
+  // so a reload reads the copy kept in sessionStorage.
+  const invitationToken =
+    queryToken ||
+    storedToken ||
+    (pathToken === PLACEHOLDER_PATH_TOKEN ? "" : pathToken);
+
+  useEffect(() => {
+    if (!queryToken) return;
+
+    sessionStorage.setItem(INVITATION_TOKEN_STORAGE_KEY, queryToken);
+    window.history.replaceState(null, "", window.location.pathname);
+  }, [queryToken]);
+
   const [status] = useState<InvitationState>(initialState);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -77,6 +122,8 @@ export function InvitationForm({
           "The invitation response did not include organization details.",
         );
       }
+
+      sessionStorage.removeItem(INVITATION_TOKEN_STORAGE_KEY);
 
       setAcceptedInvitation({
         organizationName: organization.name,
