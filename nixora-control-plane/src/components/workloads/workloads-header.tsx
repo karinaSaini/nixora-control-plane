@@ -16,11 +16,11 @@ export function WorkloadsHeader({
   return (
     <div className="flex w-full flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
-        <h1 className="app-page-heading text-2xl font-semibold tracking-tight">
+        <h1 className="app-page-heading text-2xl font-semibold tracking-tight ">
           Workloads
         </h1>
 
-        <p className="app-page-description mt-1.5 text-sm leading-relaxed">
+        <p className="app-page-description mt-1.5 text-sm leading-6">
           Configure your services and follow their releases.
         </p>
       </div>

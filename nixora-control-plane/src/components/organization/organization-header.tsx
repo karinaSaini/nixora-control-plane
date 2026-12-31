@@ -23,11 +23,11 @@ export function OrganizationHeader({
   return (
     <div data-onboarding="organization-header" className="border-border">
       <div className="mb-6">
-        <h1 className="app-page-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+        <h1 className="app-page-heading text-2xl font-semibold tracking-tight">
           {title}
         </h1>
 
-        <p className="app-page-description mt-2 max-w-2xl text-sm leading-6">
+        <p className="app-page-description mt-1.5 max-w-2xl text-sm leading-6">
           {description}
         </p>
       </div>
