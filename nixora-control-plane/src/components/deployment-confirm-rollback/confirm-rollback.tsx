@@ -213,16 +213,7 @@ export function ConfirmRollback() {
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6 sm:gap-7">
-      {/* Breadcrumb and heading */}
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-[#71717A] dark:text-[#92929B]">
-          <span>Deployments</span>
-          <span>/</span>
-          <span>{shortId(source.id)}</span>
-          <span>/</span>
-          <span className="text-[#18181B] dark:text-[#D4D4D8]">Rollback</span>
-        </div>
-
         <div className="flex flex-col gap-1">
           <h1 className="app-page-heading text-2xl font-semibold tracking-tight sm:text-[28px]">
             Confirm rollback
@@ -349,7 +340,7 @@ export function ConfirmRollback() {
           </div>
 
           {/* Confirmation */}
-          <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#E4E4E7] bg-white p-4 transition-colors hover:bg-[#F8F9FC] dark:border-[#29292F] dark:bg-transparent dark:hover:bg-white/[0.02]">
+          <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#E4E4E7] bg-white p-4 transition-colors hover:bg-[#F8F9FC] dark:border-[#29292F] dark:bg-transparent dark:hover:bg-white/2">
             <input
               type="checkbox"
               checked={confirmed}
@@ -400,11 +391,6 @@ export function ConfirmRollback() {
           </div>
         </CardContent>
       </Card>
-
-      <p className="text-sm leading-relaxed text-[#71717A] dark:text-[#92929B]">
-        A rollback cannot be cancelled from the console. You’ll be taken to the
-        operation detail to monitor progress.
-      </p>
     </div>
   );
 }

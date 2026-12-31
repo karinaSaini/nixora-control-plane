@@ -93,10 +93,11 @@ function formatInvitationDate(invitation: ReferralInvitation) {
 
 function InvitationTableHeader() {
   return (
-    <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-6 border-b border-border bg-muted px-5 py-3 sm:grid">
-      <span className="text-xs font-medium text-muted-foreground">Email</span>
-      <span className="text-xs font-medium text-muted-foreground">Date</span>
-      <span className="text-xs font-medium text-muted-foreground">Status</span>
+    <div className="app-table-header hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-6 border-b border-border px-5 py-3 sm:grid">
+      {" "}
+      <span className="text-xs font-medium ">Email</span>
+      <span className="text-xs font-medium ">Date</span>
+      <span className="text-xs font-medium">Status</span>
     </div>
   );
 }

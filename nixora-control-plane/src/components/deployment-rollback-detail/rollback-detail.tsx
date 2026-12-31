@@ -183,7 +183,7 @@ export function RollbackDetail({ rollbackId }: RollbackDetailProps) {
               <p className="text-sm font-medium text-[#F87171]">
                 Unable to load rollback
               </p>
-              <p className="break-words text-sm text-[#D4A3A3]">
+              <p className="wrap-break-word text-sm text-[#D4A3A3]">
                 {error || "Rollback details were not returned by the API."}
               </p>
               <p className="mt-2 break-all text-xs text-[#92929B]">
@@ -198,16 +198,7 @@ export function RollbackDetail({ rollbackId }: RollbackDetailProps) {
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6 sm:gap-7">
-      {/* Breadcrumb and heading */}
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-[#92929B]">
-          <span>Deployments</span>
-          <span className="text-[#55555F]">/</span>
-          <span>{sourceDeployment?.id || rollback.source_deployment_id}</span>
-          <span className="text-[#55555F]">/</span>
-          <span>{rollbackId}</span>
-        </div>
-
         <div className="flex flex-col gap-1">
           <h1 className="break-all text-2xl font-semibold tracking-tight text-[#F4F4F5] sm:text-[28px]">
             Rollback {rollbackId}
@@ -249,7 +240,7 @@ export function RollbackDetail({ rollbackId }: RollbackDetailProps) {
             {formatStatus(status)}
           </p>
 
-          <p className="break-words text-sm leading-relaxed text-[#B4B4BC]">
+          <p className="wrap-break-word text-sm leading-relaxed text-[#B4B4BC]">
             {isSucceeded
               ? "The rollback is reported as successful by the backend."
               : isFailed
@@ -296,15 +287,15 @@ export function RollbackDetail({ rollbackId }: RollbackDetailProps) {
                     return (
                       <div
                         key={event.id}
-                        className={`relative ml-[9px] border-l border-[#29292F] pl-6 ${
+                        className={`relative ml-2.25 border-l border-[#29292F] pl-6 ${
                           isLast ? "border-transparent pb-0" : "pb-7"
                         }`}
                       >
-                        <CheckCircle2 className="absolute -left-[9px] top-0 h-[18px] w-[18px] bg-background text-[#B4A0FF]" />
+                        <CheckCircle2 className="absolute -left-2.25 top-0 h-4.5 w-4.5 bg-background text-[#B4A0FF]" />
 
                         <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                           <div className="flex min-w-0 flex-col gap-1">
-                            <p className="break-words text-sm font-medium text-[#F4F4F5]">
+                            <p className="wrap-break-word text-sm font-medium text-[#F4F4F5]">
                               {formatStatus(event.type)}
                             </p>
 
@@ -358,7 +349,7 @@ export function RollbackDetail({ rollbackId }: RollbackDetailProps) {
 
               <div className="flex flex-col gap-2 border-b border-[#29292F] pb-5">
                 <p className="text-sm text-[#92929B]">Environment / Provider</p>
-                <p className="break-words text-sm text-[#F4F4F5]">
+                <p className="wrap-break-word text-sm text-[#F4F4F5]">
                   {formatStatus(environment)} / {formatStatus(provider)}
                 </p>
               </div>
@@ -386,7 +377,7 @@ export function RollbackDetail({ rollbackId }: RollbackDetailProps) {
                   <p className="text-sm font-medium text-[#F87171]">
                     {rollback.failure.code}
                   </p>
-                  <p className="break-words text-sm leading-relaxed text-[#F4F4F5]">
+                  <p className="wrap-break-word text-sm leading-relaxed text-[#F4F4F5]">
                     {rollback.failure.message}
                   </p>
                 </div>
@@ -439,16 +430,16 @@ export function RollbackDetail({ rollbackId }: RollbackDetailProps) {
                 {data.events.map((event, index) => (
                   <div
                     key={event.id}
-                    className={`relative ml-[9px] flex min-w-0 gap-6 border-l border-[#29292F] pl-6 ${
+                    className={`relative ml-2.25 flex min-w-0 gap-6 border-l border-[#29292F] pl-6 ${
                       index === data.events.length - 1
                         ? "border-transparent pb-0"
                         : "pb-7"
                     }`}
                   >
-                    <CheckCircle2 className="absolute -left-[9px] top-0 h-4 w-4 bg-background text-[#B4A0FF]" />
+                    <CheckCircle2 className="absolute -left-2.25 top-0 h-4 w-4 bg-background text-[#B4A0FF]" />
 
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <p className="break-words text-sm font-medium text-[#F4F4F5]">
+                      <p className="wrap-break-word text-sm font-medium text-[#F4F4F5]">
                         {formatStatus(event.type)}
                       </p>
 
