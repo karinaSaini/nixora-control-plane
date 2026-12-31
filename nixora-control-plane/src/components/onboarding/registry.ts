@@ -175,7 +175,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
           target: '[data-onboarding="create-workload-environment"]',
           title: "Environment",
           description:
-            "Enter an environment name such as development, staging or production to identify where this workload belongs.",
+            "Choose the environment this workload belongs to: preview, dev, staging, qa, prod or uat.",
           placement: "bottom",
         },
         {

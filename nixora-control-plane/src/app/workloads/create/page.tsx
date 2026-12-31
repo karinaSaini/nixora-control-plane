@@ -70,11 +70,24 @@ const nextSteps = [
   },
 ];
 
+const environmentOptions = [
+  "preview",
+  "dev",
+  "staging",
+  "qa",
+  "prod",
+  "uat",
+] as const;
+
+type WorkloadEnvironment = (typeof environmentOptions)[number];
+
 export default function CreateWorkloadPage() {
   const router = useRouter();
 
   const [name, setName] = useState("");
-  const [environment, setEnvironment] = useState("");
+  const [environment, setEnvironment] = useState<WorkloadEnvironment | "">(
+    "",
+  );
   const [runtimeTarget, setRuntimeTarget] = useState("static_site");
   const [metadata, setMetadata] = useState('{\n  "team": "web"\n}');
   const [showMetadata, setShowMetadata] = useState(false);
@@ -120,6 +133,11 @@ export default function CreateWorkloadPage() {
       return;
     }
 
+    if (!environment) {
+      setError("Please select an environment.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -133,7 +151,7 @@ export default function CreateWorkloadPage() {
           body: JSON.stringify({
             name: name.trim(),
             type: "frontend_app",
-            environment: environment.trim().toLowerCase(),
+            environment,
             provider: "cloudflare",
             runtime_target: runtimeTarget,
             metadata: parsedMetadata,
@@ -229,19 +247,40 @@ export default function CreateWorkloadPage() {
                       Environment
                     </label>
 
-                    <input
-                      id="environment"
-                      type="text"
-                      value={environment}
-                      onChange={(e) => setEnvironment(e.target.value)}
-                      placeholder="e.g. production"
-                      className={inputClass}
-                      required
-                    />
+                    <div className="relative">
+                      <select
+                        id="environment"
+                        value={environment}
+                        onChange={(e) =>
+                          setEnvironment(e.target.value as WorkloadEnvironment)
+                        }
+                        className={`${inputClass} cursor-pointer appearance-none pr-10 ${
+                          environment ? "" : "text-muted-foreground"
+                        }`}
+                        required
+                      >
+                        <option value="" disabled>
+                          Select an environment
+                        </option>
+                        {environmentOptions.map((option) => (
+                          <option
+                            key={option}
+                            value={option}
+                            className="text-foreground"
+                          >
+                            {option}
+                          </option>
+                        ))}
+                      </select>
+
+                      <ChevronDown
+                        size={15}
+                        className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+                      />
+                    </div>
 
                     <p className="mt-1.5 text-[11px] text-muted-foreground">
-                      Enter an environment name, such as development, staging,
-                      or production.
+                      Choose where this workload runs.
                     </p>
                   </div>
 
