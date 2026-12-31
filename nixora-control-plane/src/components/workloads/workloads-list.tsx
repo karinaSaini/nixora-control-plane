@@ -44,7 +44,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 7;
 
 const rowIcons = [Code2, Box, Settings2, Box, Code2];
 

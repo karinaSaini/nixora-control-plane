@@ -170,12 +170,6 @@ export function ProfileMenu({
               )}
             </DropdownMenuItem>
           ))}
-
-          <DropdownMenuItem className="cursor-pointer gap-3 rounded-lg px-2 py-2.5 focus:bg-[#F0F0F4] focus:text-[#18181B] dark:focus:bg-[#29292F] dark:focus:text-white">
-            <Bell size={17} className="text-[#92929D]" />
-            <span>Notifications</span>
-            <ChevronRight size={14} className="ml-auto text-[#71717A]" />
-          </DropdownMenuItem>
         </DropdownMenuGroup>
 
         <DropdownMenuSeparator className="bg-[#E4E4E7] dark:bg-[#303036]" />

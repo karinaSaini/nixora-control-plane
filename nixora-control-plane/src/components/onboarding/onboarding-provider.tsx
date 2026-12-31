@@ -50,6 +50,13 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   );
 
   const [activeStage, setActiveStage] = useState<string | null>(null);
+  const [sourceBundleStatus, setSourceBundleStatus] = useState<{
+    pathname: string;
+    status: string;
+  } | null>(null);
+
+  const isSourceBundleDetailRoute =
+    /^\/workloads\/(?!create\/?$)[^/]+\/sources\/[^/]+\/?$/.test(pathname);
 
   const [identity, setIdentity] = useState<{
     userId: string;
@@ -94,8 +101,49 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     return () => observer.disconnect();
   }, [pathname]);
 
+  // Read source bundle status for verified-only onboarding.
+  useEffect(() => {
+    if (!isSourceBundleDetailRoute) {
+      setSourceBundleStatus(null);
+      return;
+    }
+
+    const updateStatus = () => {
+      const status = document
+        .querySelector("[data-onboarding-source-bundle-status]")
+        ?.getAttribute("data-onboarding-source-bundle-status");
+
+      setSourceBundleStatus(status ? { pathname, status } : null);
+    };
+
+    updateStatus();
+
+    const observer = new MutationObserver(updateStatus);
+
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-onboarding-source-bundle-status"],
+    });
+
+    return () => observer.disconnect();
+  }, [pathname, isSourceBundleDetailRoute]);
+
   // Keep only the steps belonging to the current stage.
   const steps = useMemo(() => {
+    if (isSourceBundleDetailRoute) {
+      const isVerified =
+        sourceBundleStatus?.pathname === pathname &&
+        sourceBundleStatus.status === "verified";
+
+      if (!isVerified) {
+        return [];
+      }
+
+      return tour?.steps ?? [];
+    }
+
     if (
       pathname !== "/deployments/new/github-source" ||
       !activeStage ||
@@ -105,7 +153,13 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     }
 
     return tour.steps.filter((step) => step.stage === activeStage);
-  }, [pathname, activeStage, tour]);
+  }, [
+    pathname,
+    activeStage,
+    tour,
+    isSourceBundleDetailRoute,
+    sourceBundleStatus,
+  ]);
 
   const totalSteps = steps.length;
 
