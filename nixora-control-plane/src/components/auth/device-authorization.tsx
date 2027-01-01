@@ -93,7 +93,7 @@ export function DeviceAuthorization({
                   <p className="text-xs text-muted-foreground">Device</p>
 
                   <p className="mt-1.5 wrap-break-word text-sm font-medium text-foreground sm:text-[15px]">
-                    Alex’s development laptop
+                    Alex&apos;s development laptop
                   </p>
 
                   <div className="mt-4 flex items-center gap-2">
@@ -187,7 +187,7 @@ export function DeviceAuthorization({
                 </Button>
 
                 <p className="mt-4 text-[11px] leading-5 text-muted-foreground">
-                  Illustration only — no actual secret is stored in this design.
+                  Illustration only. No actual secret is stored in this design.
                   Poll at a restrained server-directed interval.
                 </p>
 

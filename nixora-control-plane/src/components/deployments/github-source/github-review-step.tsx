@@ -256,7 +256,7 @@ export function GitHubReviewStep({
           <Lock className="size-5 text-muted-foreground" />
           <div className="min-w-0">
             <p className="text-[13px] font-semibold text-foreground">
-              You can’t add sources
+              You can&apos;t add sources
             </p>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
               Ask an admin or developer for source permissions.
@@ -293,7 +293,7 @@ export function GitHubReviewStep({
               </p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 Nixora saves the full 40-character SHA for {source.workload}.
-                Later pushes to {source.branch} can’t change it.
+                Later pushes to {source.branch} can&apos;t change it.
               </p>
             </div>
           </div>

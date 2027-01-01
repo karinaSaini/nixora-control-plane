@@ -289,7 +289,7 @@ export function McpSignInForm({ externalAuthId }: McpSignInFormProps) {
         </form>
 
         <p className="mt-6 text-center text-[11px] text-muted-foreground">
-          You’ll return to your MCP client after authorization.
+          You&apos;ll return to your MCP client after authorization.
         </p>
       </CardContent>
     </Card>

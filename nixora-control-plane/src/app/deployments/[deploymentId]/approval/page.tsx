@@ -426,8 +426,8 @@ export default function ApprovalReviewPage() {
 
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                 {decision === "approved"
-                  ? "The approval decision has been recorded successfully. The deployment has been queued."
-                  : "The rejection decision has been recorded successfully. The deployment has been marked as failed."}
+                  ? "Your approval is recorded. The deployment is queued."
+                  : "Your rejection is recorded. The deployment is marked as failed."}
               </p>
             </div>
           </div>

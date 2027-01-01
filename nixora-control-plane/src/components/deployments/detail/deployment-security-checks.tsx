@@ -305,8 +305,8 @@ function ScanDetails({
 function ExceptionNote() {
   return (
     <p className="wrap-break-word text-xs leading-relaxed text-muted-foreground">
-      Exceptions are managed in the audited server allowlist — there’s no
-      dismiss action here.
+      Exceptions are managed in the audited server allowlist. You
+      cannot dismiss them here.
     </p>
   );
 }

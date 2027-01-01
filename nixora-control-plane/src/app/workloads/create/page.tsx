@@ -153,8 +153,8 @@ export default function CreateWorkloadPage() {
         },
       );
 
-      toast.success("Workload created successfully", {
-        description: "Your new workload is now available.",
+      toast.success("Workload created", {
+        description: "Add a source to deploy it.",
       });
       router.push("/workloads");
     } catch (err) {

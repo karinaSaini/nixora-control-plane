@@ -99,15 +99,15 @@ export function NoBaselineView({ report, comparedAt }: NoBaselineViewProps) {
         <span aria-hidden="true">·</span>
         <span>Read-only comparison</span>
         <span aria-hidden="true">·</span>
-        <span>Doesn’t block publishing</span>
+        <span>Doesn&apos;t block publishing</span>
       </div>
 
       <div className="mt-4 flex min-w-0 items-start gap-3 rounded-lg border border-border bg-muted/30 p-3.5 sm:p-4">
         <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
 
         <p className="min-w-0 text-xs leading-relaxed text-muted-foreground">
-          A deterministic comparison of manifests and measurements. It isn’t a
-          security check, and it doesn’t show that a change caused a performance
+          A deterministic comparison of manifests and measurements. It isn&apos;t a
+          security check, and it doesn&apos;t show that a change caused a performance
           or security effect.
         </p>
       </div>

@@ -10,12 +10,12 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
       route: "/",
       title: "Your Nixora overview",
       description:
-        "Get familiar with your workloads, deployment activity and important platform actions.",
+        "See your workloads, recent deployments and the actions you can start from this page.",
       steps: [
         {
           id: "overview-stats",
           target: '[data-onboarding="overview-stats"]',
-          title: "Platform at a glance",
+          title: "Platform totals",
           description:
             "See your total workloads, latest deployment, deployments in progress and most recent successful deployment.",
           placement: "bottom",
@@ -41,7 +41,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
           target: '[data-onboarding="quick-actions"]',
           title: "Quick actions",
           description:
-            "Access common workflows such as creating a workload, starting a deployment, attaching a source and inviting members.",
+            "Create a workload, start a deployment, attach a source or invite members.",
           placement: "left",
         },
         {
@@ -49,7 +49,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
           target: '[data-onboarding="overview-workloads"]',
           title: "Your workloads",
           description:
-            "See your latest workloads along with their type, provider, runtime, environment and current status.",
+            "See your latest workloads with their type, provider, runtime, environment and current status.",
           placement: "top",
         },
       ],
@@ -58,7 +58,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
     help: {
       title: "Overview",
       description:
-        "Your central view of workloads and deployment activity across your organization.",
+        "See workloads and deployment activity across your organization.",
       tourId: "overview-tour",
       sections: [
         {
@@ -69,12 +69,12 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
         {
           title: "Deployment attention",
           description:
-            "Identify deployments waiting for approval or requiring failure investigation.",
+            "Find deployments that are waiting for approval or have failed.",
         },
         {
           title: "Quick actions and workloads",
           description:
-            "Access common workflows and review your available workloads.",
+            "Start a common action or open one of your workloads.",
         },
       ],
     },
@@ -96,7 +96,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
           target: '[data-onboarding="workloads-create"]',
           title: "Create a workload",
           description:
-            "Start here to create a new workload and configure the application you want to manage through Nixora.",
+            "Create a workload for each application you want to manage in Nixora.",
           placement: "bottom",
         },
         {
@@ -112,7 +112,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
           target: '[data-onboarding="workloads-list"]',
           title: "Your workloads",
           description:
-            "Review each workload's type, environment, provider, active deployment, last updated date and status. Open a workload to see its details, or use its actions to view deployment history, edit configuration, archive or unarchive it. The list is paginated for easier browsing.",
+            "Review each workload's type, environment, provider, active deployment, last updated date and status. Open a workload to see its details, or use its actions to view deployment history, edit configuration, archive or unarchive it.",
           placement: "top",
         },
       ],
@@ -145,7 +145,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
 
   {
     route: "/workloads/create",
-    label: "Create Workload",
+    label: "Create workload",
 
     tour: {
       id: "create-workload-tour",
@@ -167,7 +167,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
           target: '[data-onboarding="create-workload-name"]',
           title: "Workload name",
           description:
-            "Enter a unique name for your workload. Nixora automatically generates its slug, with Production shown as the scope.",
+            "Enter a unique name for your workload. Nixora generates its slug from the name and shows Production as the scope.",
           placement: "bottom",
         },
         {
@@ -215,14 +215,14 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
           target: '[data-onboarding="create-workload-next-steps"]',
           title: "What happens next",
           description:
-            "After creation, upload a source bundle, wait for verification, create a deployment and proceed through the build and deployment process.",
+            "After creation, upload a source bundle, wait for verification, create a deployment and follow its build and release.",
           placement: "left",
         },
       ],
     },
 
     help: {
-      title: "Create Workload",
+      title: "Create workload",
       description:
         "Configure a frontend application workload before managing its source bundles and deployments.",
       tourId: "create-workload-tour",
@@ -230,7 +230,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
         {
           title: "Workload details",
           description:
-            "Provide a unique workload name and an environment such as development, staging or production. The workload type is currently fixed to frontend_app.",
+            "Enter a unique workload name and choose an environment: preview, dev, staging, qa, prod or uat. The workload type is currently fixed to frontend_app.",
         },
         {
           title: "Provider and runtime",
@@ -245,7 +245,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
         {
           title: "After creation",
           description:
-            "Upload a source bundle, wait for verification, create a deployment and proceed with the build and deployment process.",
+            "Upload a source bundle, wait for verification, create a deployment and follow its build and release.",
         },
       ],
     },
@@ -253,14 +253,14 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
 
   {
     route: "/workloads/[workloadId]",
-    label: "Workload Details",
+    label: "Workload details",
 
     tour: {
       id: "workload-details-tour",
       route: "/workloads/[workloadId]",
       title: "Explore your workload",
       description:
-        "Understand your workload's deployment, configuration and source bundles.",
+        "See your workload's deployments, configuration and source bundles.",
       steps: [
         {
           id: "workload-header",
@@ -314,7 +314,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
     },
 
     help: {
-      title: "Workload Details",
+      title: "Workload details",
       description:
         "View and manage an individual frontend workload, its deployments, configuration and source bundles.",
       tourId: "workload-details-tour",
@@ -337,7 +337,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
         {
           title: "Delete workload",
           description:
-            "The destructive actions section allows you to permanently delete a workload. This action cannot be undone.",
+            "Use the destructive actions section to permanently delete a workload. You cannot undo this.",
         },
       ],
     },
@@ -345,27 +345,27 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
 
   {
     route: "/workloads/[workloadId]/configuration/edit",
-    label: "Edit Configuration",
+    label: "Edit configuration",
 
     tour: {
       id: "edit-configuration-tour",
       route: "/workloads/[workloadId]/configuration/edit",
       title: "Edit workload configuration",
       description:
-        "Learn how to update workload settings and safely save configuration changes.",
+        "Learn how to update workload settings and save your changes.",
       steps: [
         {
           id: "edit-config-identity",
           target: '[data-onboarding="edit-config-identity"]',
           title: "Workload configuration",
           description:
-            "Update the workload name, workload type and environment. These settings define how your workload is identified and organized.",
+            "Update the workload name, workload type and environment.",
           placement: "bottom",
         },
         {
           id: "edit-config-infrastructure",
           target: '[data-onboarding="edit-config-infrastructure"]',
-          title: "Infrastructure & runtime",
+          title: "Infrastructure and runtime",
           description:
             "Choose the cloud provider and runtime target that define where and how your workload runs.",
           placement: "bottom",
@@ -390,7 +390,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
     },
 
     help: {
-      title: "Edit Configuration",
+      title: "Edit configuration",
       description:
         "Update your workload settings and manage configuration revisions.",
       tourId: "edit-configuration-tour",
@@ -413,7 +413,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
         {
           title: "Configuration revisions",
           description:
-            "Each update uses the expected configuration revision to prevent overwriting newer changes. If another update has been saved, you can reload and compare revisions while preserving your local draft.",
+            "Nixora checks the configuration revision on each save so you don't overwrite newer changes. If someone saved another update first, you can reload and compare revisions. Your local draft is kept.",
         },
         {
           title: "Saving changes",
@@ -426,7 +426,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
 
   {
     route: "/workloads/[workloadId]/sources/upload",
-    label: "Upload Source Bundle",
+    label: "Upload source bundle",
 
     tour: {
       id: "upload-source-bundle-tour",
@@ -440,7 +440,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
           target: '[data-onboarding="source-upload-archive"]',
           title: "Choose your source archive",
           description:
-            "Select your application source as a ZIP, TAR or GZIP archive. Files up to 100 MB are supported. Nixora automatically calculates the archive's SHA-256 checksum.",
+            "Select your application source as a ZIP, TAR or GZIP archive. Files up to 100 MB are supported. Nixora calculates the archive's SHA-256 checksum.",
           placement: "bottom",
         },
         {
@@ -463,7 +463,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
     },
 
     help: {
-      title: "Upload Source Bundle",
+      title: "Upload source bundle",
       description:
         "Upload an application source archive and have Nixora verify it before deployment.",
       tourId: "upload-source-bundle-tour",
@@ -476,7 +476,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
         {
           title: "SHA-256 checksum",
           description:
-            "Nixora automatically calculates the SHA-256 checksum of your selected archive.",
+            "Nixora calculates the SHA-256 checksum of your selected archive.",
         },
         {
           title: "Project root",
@@ -494,21 +494,21 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
 
   {
     route: "/workloads/[workloadId]/sources/[sourceBundleId]",
-    label: "Source Bundle Details",
+    label: "Source bundle details",
 
     tour: {
       id: "source-bundle-detail-tour",
       route: "/workloads/[workloadId]/sources/[sourceBundleId]",
       title: "Your verified source bundle",
       description:
-        "Understand the verified source artifact and how to proceed with deployment.",
+        "Review the verified source bundle and learn how to deploy it.",
       steps: [
         {
           id: "source-bundle-header",
           target: '[data-onboarding="source-bundle-header"]',
           title: "Source bundle status",
           description:
-            "See whether your source bundle has been successfully verified.",
+            "See whether your source bundle is verified.",
           placement: "bottom",
         },
         {
@@ -532,7 +532,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
           target: '[data-onboarding="source-bundle-immutable"]',
           title: "Immutable source",
           description:
-            "This verified bundle is a fixed artifact. Uploading another archive creates a separate bundle.",
+            "This verified bundle cannot change. Uploading another archive creates a separate bundle.",
           placement: "top",
         },
         {
@@ -547,7 +547,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
     },
 
     help: {
-      title: "Source Bundle Details",
+      title: "Source bundle details",
       description:
         "Review your verified source bundle before starting a deployment.",
       tourId: "source-bundle-detail-tour",
@@ -565,7 +565,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
         {
           title: "Immutable source",
           description:
-            "A verified source bundle is stored as a fixed artifact. Uploading a new archive creates a separate bundle.",
+            "A verified source bundle cannot change. Uploading a new archive creates a separate bundle.",
         },
         {
           title: "Deployment",
@@ -578,7 +578,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
 
   {
     route: "/deployments/new",
-    label: "New Deployment",
+    label: "New deployment",
 
     tour: {
       id: "new-deployment-tour",
@@ -608,7 +608,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
           target: '[data-onboarding="workload-selector-search"]',
           title: "Search workloads",
           description:
-            "Find a workload quickly by searching its name or slug. The list updates as you type.",
+            "Search for a workload by name or slug. The list updates as you type.",
           placement: "bottom",
         },
         {
@@ -671,7 +671,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
     },
 
     help: {
-      title: "New Deployment",
+      title: "New deployment",
       description:
         "Prepare a deployment by selecting a workload, choosing its source and configuring deployment options.",
       tourId: "new-deployment-tour",
@@ -719,14 +719,14 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
       route: "/deployments",
       title: "Track your deployments",
       description:
-        "Explore deployment activity and understand the status and outcome of your deployments.",
+        "See your deployments and the status of each one.",
       steps: [
         {
           id: "deployments-header",
           target: '[data-onboarding="deployments-header"]',
           title: "Deployments",
           description:
-            "View deployment activity across your workloads. Use New deployment to start a deployment workflow.",
+            "View deployment activity across your workloads. Use New deployment to start one.",
           placement: "bottom",
         },
         {
@@ -759,12 +759,12 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
     help: {
       title: "Deployments",
       description:
-        "Track deployment activity and review deployment outcomes across your workloads.",
+        "Track deployments and their status across your workloads.",
       tourId: "deployments-tour",
       sections: [
         {
           title: "Start a deployment",
-          description: "Use New deployment to begin the deployment workflow.",
+          description: "Use New deployment to start a deployment.",
         },
         {
           title: "Deployment records",
@@ -779,7 +779,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
         {
           title: "Browse records",
           description:
-            "Navigate through deployment history using Previous and Next. The list displays up to five records per page.",
+            "Move through deployment history with Previous and Next. The list displays up to five records per page.",
         },
       ],
     },
@@ -801,7 +801,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
           target: '[data-onboarding="approvals-summary"]',
           title: "Approval overview",
           description:
-            "See how many requests are pending, approved, rejected or expired. These counts help you understand the current approval activity.",
+            "See how many requests are pending, approved, rejected or expired.",
           placement: "bottom",
         },
         {
@@ -809,7 +809,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
           target: '[data-onboarding="approvals-toolbar"]',
           title: "Find approval requests",
           description:
-            "Search by approval ID, deployment ID, requester, workload name or environment. Use the status filter to narrow down the results.",
+            "Search by approval ID, deployment ID, requester, workload name or environment. Use the status filter to narrow the results.",
           placement: "bottom",
         },
         {
@@ -855,14 +855,14 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
 
   {
     route: "/organization",
-    label: "Organization Members",
+    label: "Organization members",
 
     tour: {
       id: "organization-members-tour",
       route: "/organization",
       title: "Manage your organization",
       description:
-        "Understand your organization context, invite teammates and review membership.",
+        "Review your organization, invite teammates and check membership.",
       steps: [
         {
           id: "organization-header",
@@ -877,7 +877,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
           target: '[data-onboarding="organization-overview"]',
           title: "Organization overview",
           description:
-            "View your organization's name, slug, active status and your current role. This section displays your active organization context; organization switching is not currently available here.",
+            "View your organization's name, slug, active status and your current role. You cannot switch organizations here yet.",
           placement: "bottom",
         },
         {
@@ -900,7 +900,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
     },
 
     help: {
-      title: "Organization Members",
+      title: "Organization members",
       description:
         "View your organization's context, invite teammates and review membership.",
       tourId: "organization-members-tour",
@@ -931,7 +931,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
 
   {
     route: "/organization/sources",
-    label: "Source Connections",
+    label: "Source connections",
 
     tour: {
       id: "organization-sources-tour",
@@ -968,9 +968,9 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
     },
 
     help: {
-      title: "Source Connections",
+      title: "Source connections",
       description:
-        "Connect GitHub as an organization-wide source provider and understand how GitHub repositories are used in deployments.",
+        "Connect GitHub for your organization and learn how deployments use GitHub repositories.",
       tourId: "organization-sources-tour",
       sections: [
         {
@@ -999,7 +999,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
 
   {
     route: "/deployments/new/github-source",
-    label: "Browse GitHub Repositories",
+    label: "Browse GitHub repositories",
 
     tour: {
       id: "github-repositories-browse-tour",
@@ -1044,7 +1044,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
     },
 
     help: {
-      title: "Browse GitHub Repositories",
+      title: "Browse GitHub repositories",
       description:
         "Browse repositories that your organization's connected GitHub App installation can access.",
       tourId: "github-repositories-browse-tour",
@@ -1075,7 +1075,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
 
   {
     route: "/deployments/new/github-source",
-    label: "Select GitHub Deployment Source",
+    label: "Select GitHub deployment source",
 
     tour: {
       id: "github-deployment-source-tour",
@@ -1234,9 +1234,9 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
           id: "github-source-added-success",
           stage: "success",
           target: '[data-onboarding="github-source-added-success"]',
-          title: "Source added successfully",
+          title: "Source added",
           description:
-            "Your GitHub source has been added successfully. Nixora has saved a source reference for the selected commit.",
+            "Nixora saved a source reference for the selected commit.",
           placement: "bottom",
         },
         {
@@ -1288,7 +1288,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
     },
 
     help: {
-      title: "GitHub Deployment Source",
+      title: "GitHub deployment source",
       description:
         "Choose a GitHub repository and an exact commit to use as the source for your deployment.",
       tourId: "github-deployment-source-tour",
@@ -1333,7 +1333,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
           target: '[data-onboarding="referral-invite-card"]',
           title: "Invite by email",
           description:
-            "Enter one email address and send a referral invitation. Your referral code is automatically included in the invitation.",
+            "Enter one email address and send a referral invitation. The invitation includes your referral code.",
           placement: "bottom",
         },
         {
@@ -1377,7 +1377,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
         {
           title: "Invite by email",
           description:
-            "Enter one email address per invitation. Your referral code is automatically included in the email invitation.",
+            "Enter one email address per invitation. The email includes your referral code.",
         },
         {
           title: "Sent invitations",
@@ -1395,12 +1395,12 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
 
   {
     route: "/deployments/new/pre-flight",
-    label: "Pre-flight Report",
+    label: "Pre-flight report",
 
     tour: {
       id: "preflight-tour",
       route: "/deployments/new/pre-flight",
-      title: "Understand your pre-flight report",
+      title: "Read your pre-flight report",
       description:
         "Learn how Nixora checks your selected source and workload before deployment.",
       steps: [
@@ -1417,7 +1417,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
           target: '[data-onboarding="preflight-report"]',
           title: "Pre-flight report",
           description:
-            "Review the detected application configuration and check results. Passed checks, warnings and blocking issues help you understand whether your source is ready. Expand individual checks to review their findings and recommended actions.",
+            "Review the detected application configuration and check results. Passed checks, warnings and blocking issues show whether your source is ready. Expand individual checks to review their findings and recommended actions.",
           placement: "top",
         },
         {
@@ -1432,7 +1432,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
     },
 
     help: {
-      title: "Pre-flight Report",
+      title: "Pre-flight report",
       description:
         "Review workload and source validation results before creating a deployment.",
       tourId: "preflight-tour",
@@ -1440,7 +1440,7 @@ export const onboardingRegistry: OnboardingPageConfig[] = [
         {
           title: "Pre-flight status",
           description:
-            "Understand whether checks are running, ready, showing warnings, blocking deployment, stale, expired or failed.",
+            "See whether checks are running, ready, showing warnings, blocking deployment, stale, expired or failed.",
         },
         {
           title: "Detected configuration",

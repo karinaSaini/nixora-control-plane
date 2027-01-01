@@ -269,7 +269,7 @@ export function GitHubConnectionCard() {
             {/* Connection description */}
             <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
               Install the Nixora GitHub App and choose which repositories Nixora
-              can read. You’ll pick repository access on github.com.
+              can read. You&apos;ll pick repository access on github.com.
             </p>
 
             {/* Access information */}

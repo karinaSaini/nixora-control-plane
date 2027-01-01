@@ -84,7 +84,7 @@ export function InviteSection({
         setResponse({
           variant: "success",
           title: "Invitation email sent",
-          description: `An invitation was successfully sent to ${trimmedEmail}. They can use your referral code when signing up.`,
+          description: `We sent an invitation to ${trimmedEmail}. They can use your referral code when signing up.`,
         });
       } else {
         setResponse({
@@ -108,7 +108,7 @@ export function InviteSection({
           idempotencyRef.current = null;
         } else if (error.status === 429) {
           setRequestError(
-            "You’ve sent too many invitations in a short time. Please try again later.",
+            "You've sent too many invitations in a short time. Please try again later.",
           );
         } else if (error.code === "EMAIL_VERIFICATION_REQUIRED") {
           setRequestError(
@@ -119,7 +119,7 @@ export function InviteSection({
         }
       } else {
         setRequestError(
-          "We couldn’t confirm whether your invitation was created. Please retry using the same email address.",
+          "We couldn't confirm whether your invitation was created. Please retry using the same email address.",
         );
       }
     } finally {
@@ -136,7 +136,7 @@ export function InviteSection({
         <CardTitle className="text-sm font-semibold">Invite by email</CardTitle>
 
         <CardDescription className="max-w-2xl text-xs leading-5 sm:text-sm">
-          We’ll email an invitation that includes your referral code. Your code
+          We&apos;ll email an invitation that includes your referral code. Your code
           is added automatically.
         </CardDescription>
       </CardHeader>
@@ -153,7 +153,7 @@ export function InviteSection({
         {requestError && (
           <ReferralBanner
             variant="error"
-            title="We couldn’t complete this invitation"
+            title="We couldn't complete this invitation"
             description={requestError}
           />
         )}

@@ -196,7 +196,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
             </p>
 
             <h1 className="text-[30px] font-semibold leading-[1.2] tracking-[-0.03em] text-foreground sm:text-[36px]">
-              You’re all set
+              Password reset
             </h1>
 
             <p className="mx-auto mt-3 max-w-97.5 text-sm leading-6 text-muted-foreground">

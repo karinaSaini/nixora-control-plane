@@ -36,7 +36,7 @@ const summaryItems: SummaryItem[] = [
   {
     key: "approved",
     label: "Approved",
-    description: "Successfully approved",
+    description: "Requests approved",
     icon: CheckCircle2,
     iconClass: "text-emerald-500",
   },

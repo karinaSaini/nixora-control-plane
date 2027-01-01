@@ -28,9 +28,9 @@ export function useDeploymentLimits() {
         if (active) {
           setBlocked(limited);
           setReason(succeeded >= MAX_SUCCESSFUL_DEPLOYMENTS
-            ? "You’ve reached the limit of 3 successful deployments."
+            ? "You've reached the limit of 3 successful deployments."
             : countable.length >= MAX_TOTAL_DEPLOYMENTS
-              ? "You’ve reached the limit of 10 total deployments."
+              ? "You've reached the limit of 10 total deployments."
               : null);
         }
       } catch {

@@ -333,7 +333,7 @@ export default function EditConfigurationPage() {
       setShowComparison(false);
 
       setMessage(
-        `Configuration saved successfully. Current revision: ${updatedWorkload.config_revision}.`,
+        `Configuration saved. Current revision: ${updatedWorkload.config_revision}.`,
       );
     } catch (error) {
       const errorMessage = getErrorMessage(error);

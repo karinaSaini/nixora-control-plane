@@ -307,7 +307,7 @@ export function WorkloadSelector({
           {/* Pagination */}
           <div className="mt-5 flex flex-col gap-4  pt-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-center text-xs text-muted-foreground sm:text-left">
-              Showing {startIndex + 1}–
+              Showing {startIndex + 1} to{" "}
               {Math.min(
                 startIndex + WORKLOADS_PER_PAGE,
                 filteredWorkloads.length,

@@ -136,8 +136,8 @@ export function ComparisonSidebar({
         </div>
 
         <p className="text-sm leading-relaxed text-muted-foreground">
-          A deterministic comparison of manifests and measurements. It isn’t a
-          security check, and it doesn’t show that a change caused a performance
+          A deterministic comparison of manifests and measurements. It isn&apos;t a
+          security check, and it doesn&apos;t show that a change caused a performance
           or security effect. Paths only: never file contents or hashes;
           sensitive path segments show as [sensitive].
         </p>

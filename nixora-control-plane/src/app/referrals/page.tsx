@@ -95,7 +95,7 @@ export default function ReferralsPage() {
         {hasError && (
           <ReferralBanner
             variant="load-error"
-            title="We couldn’t load your referral details"
+            title="We couldn't load your referral details"
             description="Your referral information could not be loaded. Please try again."
             onRetry={handleRetry}
             className="mb-6 mt-0"

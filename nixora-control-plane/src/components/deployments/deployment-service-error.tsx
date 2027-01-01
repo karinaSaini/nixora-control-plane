@@ -80,7 +80,7 @@ export function DeploymentServiceError() {
 
       {/* Description */}
       <p className="mt-3 text-xs leading-relaxed text-foreground">
-        Nixora couldn’t reach a service it needs to create the deployment.
+        Nixora couldn&apos;t reach a service it needs to create the deployment.
         Nothing was created.
       </p>
 
@@ -118,7 +118,7 @@ export function DeploymentServiceError() {
             <span className="flex size-4 shrink-0 items-center justify-center rounded bg-black/5 text-[10px] font-medium dark:bg-white/10">
               1
             </span>
-            <p>Keep this page open — your source and options are kept.</p>
+            <p>Keep this page open. Your source and options are kept.</p>
           </div>
 
           <div className="flex items-start gap-2">
@@ -126,7 +126,7 @@ export function DeploymentServiceError() {
               2
             </span>
             <p>
-              Select Retry. The request reuses its Idempotency-Key, so it won’t
+              Select Retry. The request reuses its Idempotency-Key, so it won&apos;t
               create a duplicate.
             </p>
           </div>

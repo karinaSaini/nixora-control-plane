@@ -81,7 +81,7 @@ export function DeploymentStatusBanner({
     },
 
     queued: {
-      title: "Accepted — waiting for a worker.",
+      title: "Accepted, waiting for a worker",
       description: "No stage has started yet. This page updates automatically.",
       icon: CircleDashed,
       className:
@@ -135,7 +135,7 @@ export function DeploymentStatusBanner({
     verifying: {
       title: "Verifying health",
       description:
-        "The release exists at Cloudflare, but health checks are still running. The site isn’t live yet.",
+        "The release exists at Cloudflare, but health checks are still running. The site isn't live yet.",
       icon: LoaderCircle,
       className:
         "border-[#B8D5FA] bg-[#EAF3FF] text-[#0062D1] dark:border-[#23466F] dark:bg-[#0A1A2F] dark:text-[#52A8FF]",
@@ -152,7 +152,7 @@ export function DeploymentStatusBanner({
     failed: {
       title: "Deployment failed",
       description:
-        "This deployment did not complete successfully. Review the deployment events and logs for details.",
+        "This deployment did not complete. Review the deployment events and logs for details.",
       icon: AlertCircle,
       className:
         "border-[#C0262D] bg-[#FFECEC] text-[#C0262D] dark:border-[#FF6166] dark:bg-[#240D0E] dark:text-[#FF6166]",
@@ -172,7 +172,7 @@ export function DeploymentStatusBanner({
     status === "failed" && securityStatus === "blocked"
       ? {
           title:
-            "A credential pattern was found in client files — the artifact was not published",
+            "A credential pattern was found in client files, so the artifact was not published",
           description:
             "CLIENT_BUNDLE_SECRET_DETECTED. See Security checks below for the findings and suggested steps.",
           icon: AlertCircle,
@@ -182,7 +182,7 @@ export function DeploymentStatusBanner({
       : status === "failed" && securityStatus === "unavailable"
         ? {
             title:
-              "The secret scan couldn’t complete — the artifact was not published",
+              "The secret scan couldn't complete, so the artifact was not published",
             description:
               "CLIENT_BUNDLE_SCAN_UNAVAILABLE. See Security checks below for the findings and suggested steps.",
             icon: AlertCircle,

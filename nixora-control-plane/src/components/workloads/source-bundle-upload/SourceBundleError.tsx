@@ -70,7 +70,7 @@ export function SourceBundleError({
           {isStorageError && (
             <>
               <h3 className="mt-5 text-base font-semibold text-foreground">
-                Upload didn’t start
+                Upload didn&apos;t start
               </h3>
               <p className="mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
                 Storage is temporarily unavailable. Your selection is kept;
@@ -85,7 +85,7 @@ export function SourceBundleError({
                 Project root not found in the archive.
               </h3>
               <p className="mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
-                apps/store doesn’t exist in this archive. Correct the project
+                apps/store doesn&apos;t exist in this archive. Correct the project
                 root or choose another archive.
               </p>
             </>
@@ -94,7 +94,7 @@ export function SourceBundleError({
           {isChecksumError && (
             <>
               <h3 className="mt-5 text-base font-semibold text-foreground">
-                The uploaded file doesn’t match its checksum.
+                The uploaded file doesn&apos;t match its checksum.
               </h3>
               <p className="mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
                 Upload the archive again. Nothing from this attempt will be

@@ -7,17 +7,17 @@ const features = [
   {
     icon: GitCommitHorizontal,
     title: "Pin your source",
-    description: "A commit or verified bundle.",
+    description: "Deploy an exact commit or a verified bundle.",
   },
   {
     icon: ShieldCheck,
-    title: "Review with confidence",
-    description: "Configuration and policy, together.",
+    title: "Review before release",
+    description: "Check configuration and policy in one place.",
   },
   {
     icon: CircleCheck,
     title: "Verify the outcome",
-    description: "Follow events through reconciliation.",
+    description: "Follow deployment events until the release is verified.",
   },
 ];
 
@@ -66,8 +66,8 @@ export function AuthBranding() {
             </h1>
 
             <p className="mt-5 max-w-97.5 text-[14px] leading-7 text-muted-foreground">
-              From immutable source to verified release, keep your team’s
-              workloads under control.
+              Deploy your team&apos;s workloads from a fixed source and follow each
+              release until it is verified.
             </p>
           </div>
 

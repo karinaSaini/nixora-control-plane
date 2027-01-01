@@ -59,7 +59,7 @@ export function ForgotPasswordForm() {
               </h1>
 
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Enter the email address associated with your account. We’ll send
+                Enter the email address associated with your account. We&apos;ll send
                 you a link to reset your password.
               </p>
             </div>
@@ -118,7 +118,7 @@ export function ForgotPasswordForm() {
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
               If an account exists for{" "}
               <span className="font-medium text-foreground">{email}</span>,
-              you’ll receive a password reset link shortly.
+              you&apos;ll receive a password reset link shortly.
             </p>
 
             <Button

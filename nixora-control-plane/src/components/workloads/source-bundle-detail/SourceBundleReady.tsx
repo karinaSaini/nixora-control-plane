@@ -111,7 +111,7 @@ export default function SourceBundleReady({
     { label: "Archive", value: filename || "—" },
     { label: "Size", value: formatFileSize(sizeBytes) },
     { label: "SHA-256", value: checksumSha256 || "—" },
-    { label: "Project Root", value: projectRoot || "—" },
+    { label: "Project root", value: projectRoot || "—" },
   ];
 
   return (

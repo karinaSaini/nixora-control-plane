@@ -238,7 +238,7 @@ export function InviteMemberForm() {
 
               <div className="min-w-0 space-y-1">
                 <p className="text-sm font-semibold text-card-foreground">
-                  Invitation sent successfully
+                  Invitation sent
                 </p>
 
                 <p className="break-all text-sm leading-5 text-muted-foreground">

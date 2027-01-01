@@ -132,7 +132,7 @@ export function DeploymentReleaseChanges({
             {isNoBaseline && (
               <p className="text-xs leading-relaxed text-muted-foreground">
                 No previous successful active deployment was available for
-                comparison. Publishing isn’t affected.
+                comparison. Publishing isn&apos;t affected.
               </p>
             )}
           </div>
@@ -214,7 +214,7 @@ export function DeploymentReleaseChanges({
 
               {isPartial && (
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Some comparisons couldn’t be completed. They’re marked as
+                  Some comparisons couldn&apos;t be completed. They&apos;re marked as
                   unavailable, not guessed.
                 </p>
               )}

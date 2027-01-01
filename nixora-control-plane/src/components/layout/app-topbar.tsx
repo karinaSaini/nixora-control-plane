@@ -244,7 +244,7 @@ export function AppTopbar({
         <DropdownMenu>
           <DropdownMenuTrigger className="flex h-10 min-w-[132px] cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent">
             <CircleHelp size={17} strokeWidth={1.8} />
-            <span>Help & Guide</span>
+            <span>Help & guide</span>
             <ChevronDown size={12} className="text-muted-foreground" />
           </DropdownMenuTrigger>
 

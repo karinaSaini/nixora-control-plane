@@ -263,8 +263,7 @@ export function SourceBundleUpload({
             </h3>
 
             <p className="mt-2 max-w-sm text-xs leading-relaxed text-muted-foreground">
-              Your archive has been uploaded successfully. It is ready for the
-              verification request.
+              Your archive is uploaded and ready for the verification request.
             </p>
           </div>
 

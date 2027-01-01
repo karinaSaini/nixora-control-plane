@@ -79,7 +79,7 @@ const EVENT_PRESENTATION: Record<
   },
   "rollback.completed": {
     title: "Rollback completed",
-    description: "The rollback operation completed successfully.",
+    description: "The rollback completed.",
   },
   "rollback.failed": {
     title: "Rollback failed",

@@ -54,7 +54,7 @@ export function WorkloadsErrorState() {
             {/* Message */}
             <div className="max-w-xl">
               <h2 className="text-xl font-semibold tracking-tight text-[#F4F4F5] sm:text-2xl">
-                We couldn’t load your workloads
+                We couldn&apos;t load your workloads
               </h2>
 
               <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-[#92929B]">
@@ -97,7 +97,7 @@ export function WorkloadsErrorState() {
 
               <div className="mt-4 rounded-lg border border-white/6 bg-white/2 p-4">
                 <p className="text-sm leading-6 text-[#A1A1AA]">
-                  We couldn’t retrieve your workloads at this time. If this
+                  We couldn&apos;t retrieve your workloads at this time. If this
                   issue continues, contact your support team.
                 </p>
               </div>

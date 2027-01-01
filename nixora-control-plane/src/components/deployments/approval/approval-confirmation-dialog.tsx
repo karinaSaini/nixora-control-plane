@@ -56,7 +56,7 @@ export function ApprovalConfirmationDialog({
 
           <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
             {isApprove
-              ? "This queues the deployment for analysis, build and release. It doesn’t change the current live site until verification succeeds."
+              ? "This queues the deployment for analysis, build and release. It doesn't change the current live site until verification succeeds."
               : "This will record your rejection. The deployment will not proceed to production."}
           </DialogDescription>
         </DialogHeader>

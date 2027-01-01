@@ -128,7 +128,7 @@ export function GitHubRepositoryStep({
 
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                     The connection may have been removed. Reconnect GitHub to
-                    continue — your draft is kept.
+                    continue. Your draft is kept.
                   </p>
                 </div>
               </div>
@@ -241,7 +241,7 @@ export function GitHubRepositoryStep({
 
                           {inaccessible && (
                             <span className="mt-1 block text-[11px] leading-relaxed text-red-400">
-                              No longer accessible — choose another repository.
+                              No longer accessible. Choose another repository.
                             </span>
                           )}
                         </span>

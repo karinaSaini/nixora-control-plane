@@ -207,8 +207,7 @@ export function InvitationForm({
               <h1 className={headingClass}>Invitation accepted</h1>
 
               <p className={descriptionClass}>
-                You&apos;ve successfully joined the organization. You can now
-                sign in to continue.
+                You&apos;ve joined the organization. Sign in to continue.
               </p>
             </div>
 

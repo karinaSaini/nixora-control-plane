@@ -331,7 +331,7 @@ export function ConfirmRollback() {
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-[#71717A] dark:text-[#92929B]">
-                Required · 1–1000 characters
+                Required · 1 to 1000 characters
               </p>
               <p className="text-xs tabular-nums text-[#71717A] dark:text-[#92929B]">
                 {reason.length}/1000

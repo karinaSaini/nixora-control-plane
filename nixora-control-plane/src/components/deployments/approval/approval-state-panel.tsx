@@ -44,9 +44,9 @@ const stateMessages: Record<
   }
 > = {
   not_eligible: {
-    title: "You can view this request but can’t approve it",
+    title: "You can view this request but can't approve it",
     description:
-      "Your role isn’t eligible under production-admin · v3. Ask an organization admin.",
+      "Your role isn't eligible under production-admin · v3. Ask an organization admin.",
     icon: LockKeyhole,
     containerClass: "border-border/70 bg-muted/40 text-foreground",
     iconClass: "text-muted-foreground",
@@ -64,7 +64,7 @@ const stateMessages: Record<
   stale: {
     title: "This request changed",
     description:
-      "Source, configuration, policy or deadline changed since you opened it. Refresh and review again — nothing was submitted.",
+      "Source, configuration, policy or deadline changed since you opened it. Nothing was submitted. Refresh and review again.",
     icon: Clock3,
     containerClass:
       "border-amber-500/30 bg-[#FFF6E5] dark:border-[#F5A524]/30 dark:bg-[#1F1607]",

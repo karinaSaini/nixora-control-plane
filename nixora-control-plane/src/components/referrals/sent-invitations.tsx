@@ -261,7 +261,7 @@ export default function SentInvitations({ refreshKey }: SentInvitationsProps) {
           ) : hasError ? (
             <ReferralBanner
               variant="load-error"
-              title="We couldn’t load your invitations"
+              title="We couldn't load your invitations"
               description="Your referral code and invite form are still available."
               onRetry={handleRetry}
               className="mx-4 my-4 border-[#D9D9D9] bg-[#F2F2F2] text-[#171717] dark:border-[#333333] dark:bg-[#1A1A1A] dark:text-[#F2F2F2] [&_p]:text-inherit! sm:mx-5"
@@ -326,7 +326,7 @@ export default function SentInvitations({ refreshKey }: SentInvitationsProps) {
           {!isLoading && !hasError && loadMoreError && (
             <ReferralBanner
               variant="load-error"
-              title="Couldn’t load more invitations"
+              title="Couldn't load more invitations"
               description="Please try loading the next page again."
               onRetry={handleLoadMore}
               className="mx-4 my-4 sm:mx-5"

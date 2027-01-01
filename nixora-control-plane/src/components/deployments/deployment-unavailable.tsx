@@ -34,7 +34,7 @@ export function DeploymentUnavailable() {
             {/* Message */}
             <div className="mt-7 max-w-xl">
               <h2 className="text-xl font-semibold tracking-tight text-[#18181B] sm:text-2xl dark:text-[#F4F4F5]">
-                This deployment isn’t available
+                This deployment isn&apos;t available
               </h2>
 
               <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-[#666666] dark:text-[#92929B]">

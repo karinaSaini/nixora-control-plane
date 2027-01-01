@@ -76,7 +76,7 @@ export function DeploymentSnapshot({
     ...(target ? [{ label: "Target", value: target }] : []),
     ...(region ? [{ label: "Region", value: region }] : []),
     ...(sourceTypeLabel
-      ? [{ label: "Source Type", value: sourceTypeLabel }]
+      ? [{ label: "Source type", value: sourceTypeLabel }]
       : []),
     ...(sourceName
       ? [{ label: sourceNameLabel, value: sourceName, mono: true }]
@@ -85,7 +85,7 @@ export function DeploymentSnapshot({
       ? [{ label: sourceReferenceLabel, value: sourceReference, mono: true }]
       : []),
     ...(sourcePath
-      ? [{ label: "Source Path", value: sourcePath, mono: true }]
+      ? [{ label: "Source path", value: sourcePath, mono: true }]
       : []),
     ...(pinnedCommit
       ? [{ label: "Pinned commit", value: pinnedCommit, mono: true }]
