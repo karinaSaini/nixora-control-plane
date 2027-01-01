@@ -17,7 +17,7 @@ export function DeploymentsHeader() {
             Deployments
           </h1>
 
-          <p className="app-page-description mt-1.5 text-sm">
+          <p className="app-page-description mt-1.5 text-sm leading-6">
             Follow source, approvals and outcomes across your workloads.
           </p>
         </div>

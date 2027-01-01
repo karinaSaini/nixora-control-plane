@@ -16,12 +16,12 @@ export function ApprovalsHeader({ loading, onRefresh }: ApprovalsHeaderProps) {
     >
       <div>
         <div className="flex items-center gap-2">
-          <h1 className="app-page-heading text-2xl font-semibold tracking-tight">
+          <h1 className="app-page-heading text-2xl font-semibold tracking-tight ">
             Approvals
           </h1>
         </div>
 
-        <p className="app-page-description mt-1.5 text-sm">
+        <p className="app-page-description mt-1.5 text-sm leading-6">
           Review and track deployment approval requests across your
           organization.
         </p>
